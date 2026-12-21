@@ -105,8 +105,9 @@
       mwh: Math.round(ks.reduce((a, x) => a + consumo[x], 0)), planta: contratos[0].planta, estado: 'Redimido'
     })).reverse() : [];
 
+    const slug = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
     lista.push({
-      codigo, nombre: `${nombre} ${pick(sociedad)}`,
+      codigo, nombre: `${nombre} ${pick(sociedad)}`, correo: `contacto@${slug}.cl`,
       rut: `${entre(76, 99)}.${entre(100, 999)}.${entre(100, 999)}-${pick('0123456789K')}`,
       region: pick(regiones), ejecutivo: pick(ejecutivos), precio, tarifaRef,
       contratos, consumo, co2, ahorro, facturas, irec, certIrec,
@@ -133,6 +134,9 @@
       const c = lista.find(x => x.codigo === codigo);
       return c ? { ...c, ...resumen(c) } : null;
     },
+    // Cuenta de acceso: correo -> código de cliente. En producción esto vive en el servidor.
+    buscarCuenta: correo => lista.find(x => x.correo === correo.toLowerCase())?.codigo || null,
+    correoDe: codigo => lista.find(x => x.codigo === codigo)?.correo || '',
     urlDocumento: () => null
   };
 }

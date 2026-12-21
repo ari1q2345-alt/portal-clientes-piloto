@@ -96,7 +96,11 @@
   }
 
   /* ---------- Inicio del cliente ---------- */
-  const migaCli = c => [['Todos los clientes', 'clientes'], [c.nombre, c.codigo]];
+  // Rol de la sesión: 'atlas' (vista global) o el código de un cliente (solo ve lo suyo).
+  const rol = () => ss('rol') || 'atlas';
+  const esAtlas = () => rol() === 'atlas';
+  const migaCli = c => esAtlas() ? [['Todos los clientes', 'clientes'], [c.nombre, c.codigo]] : [['Inicio', c.codigo]];
+  const volverCli = c => esAtlas() ? [c.nombre, c.codigo] : ['inicio', c.codigo];
   function vistaCliente(c) {
     const ult = c.facturas[0];
     const vig = c.contratos.map(p => p.termino).sort().pop();
@@ -107,7 +111,11 @@
     ];
     // Sección condicional: solo si el cliente pidió certificados I-REC
     if (c.irec) tarjetas.push({ r: 'irec', t: 'Certificados I-REC', p: 'Certificados que respaldan el origen renovable de tu energía.', ico: ICO.irec, bg: '#e7f4ec', col: '#1f6b42', d: [`${c.certIrec.length} certificados`, `${num(c.mwhIrec)} MWh certificados`] });
-    $('app').innerHTML = hero({ migas: migaCli(c), volver: ['todos los clientes', 'clientes'], titulo: esc(c.nombre), texto: `RUT ${esc(c.rut)} · ${esc(c.region)} · Ejecutivo comercial: ${esc(c.ejecutivo)}` }) +
+    const h = esAtlas()
+      ? hero({ migas: migaCli(c), volver: ['todos los clientes', 'clientes'], titulo: esc(c.nombre), texto: `RUT ${esc(c.rut)} · ${esc(c.region)} · Ejecutivo comercial: ${esc(c.ejecutivo)}` })
+          .replace('</a></div>', `</a><button class="btn" id="ver-como">Ver como cliente</button></div>`)
+      : hero({ titulo: `Hola, ${esc(c.nombre)}`, texto: `Bienvenido a tu portal. Aquí están tus contratos, tu energía, tus facturas y tus certificados. Tu ejecutivo comercial es ${esc(c.ejecutivo)}.` });
+    $('app').innerHTML = h +
       cifras([
         ['Energía suministrada', num(c.mwh) + ' MWh', F.periodo],
         ['CO2 evitado', num(c.tco2) + ' t', F.periodo],
@@ -122,12 +130,13 @@
           <span class="dato"><b>${x.d[0]}</b><span>${x.d[1]}</span></span>
           <span class="ir">Abrir ${({ contratos: 'contratos', energia: 'energía y finanzas', facturas: 'facturas', irec: 'certificados I-REC' })[x.r]} →</span></a>`).join('')}</div>
       </div></section>`;
+    const vc = $('ver-como'); if (vc) vc.onclick = () => { ss('rol', c.codigo); ss('simula', '1'); mostrar(); };
   }
 
   /* ---------- Contratos ---------- */
   function vistaContratos(c) {
     const hoy = new Date();
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Contratos', '']], volver: [c.nombre, c.codigo], titulo: 'Contratos', texto: `${c.nPPA} PPA y ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}. Cada documento se abre en PDF.` }) + `
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Contratos', '']], volver: volverCli(c), titulo: 'Contratos', texto: `${c.nPPA} PPA y ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}. Cada documento se abre en PDF.` }) + `
       <section><div class="wrap">${c.contratos.map((p, pi) => {
         const [yi, mi] = p.inicio.split('-').map(Number), yt = +p.termino.slice(0, 4);
         const total = (yt - yi) * 12 + (12 - mi + 1), hecho = (hoy.getFullYear() - yi) * 12 + (hoy.getMonth() + 1 - mi);
@@ -156,7 +165,7 @@
   const fmtSub = k => k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: v < 1e7 ? 1 : 0 })) : num;
   const totalSub = (c, k) => k === 'ahorro' ? mm(c.ahorroTotal) : k === 'co2' ? num(c.tco2) + ' t' : num(c.mwh) + ' MWh';
   function vistaEnergia(c) {
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: [c.nombre, c.codigo], titulo: 'Energía y Finanzas', texto: `Tres carpetas con tus resultados de ${F.periodo} y sus documentos de respaldo.` }) + `
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: volverCli(c), titulo: 'Energía y Finanzas', texto: `Tres carpetas con tus resultados de ${F.periodo} y sus documentos de respaldo.` }) + `
       <section><div class="wrap"><div class="secciones">${Object.entries(SUB).map(([k, x]) => `<a class="sec" href="#${c.codigo}-energia-${k}">
         <span class="ico" style="background:${x.fondo};color:${x.color}">${ICO[k]}</span>
         <span><h3>${x.titulo}</h3><p>${x.texto}</p></span>
@@ -186,7 +195,7 @@
   /* ---------- Facturas ---------- */
   function vistaFacturas(c) {
     const lista = c.facturas.filter(f => st.estadoFac === 'Todas' || f.estado === st.estadoFac);
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Facturas', '']], volver: [c.nombre, c.codigo], titulo: 'Facturas', texto: 'Todas las facturas de tu empresa. Cada una se abre en PDF.' }) +
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Facturas', '']], volver: volverCli(c), titulo: 'Facturas', texto: 'Todas las facturas de tu empresa. Cada una se abre en PDF.' }) +
       cifras([
         [`Facturado en ${F.periodo}`, mm(suma(c.facturas.map(f => f.total))), 'IVA incluido'],
         ['Por pagar', c.porPagar ? clp(c.montoPorPagar) : '$0', c.porPagar ? `${c.porPagar} factura${c.porPagar > 1 ? 's' : ''}` : 'Estás al día'],
@@ -208,7 +217,7 @@
 
   /* ---------- Certificados I-REC (condicional) ---------- */
   function vistaIrec(c) {
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Certificados I-REC', '']], volver: [c.nombre, c.codigo], titulo: 'Certificados I-REC', texto: 'Cada certificado acredita 1 MWh de energía renovable entregada a tu empresa y redimido a su nombre.' }) +
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Certificados I-REC', '']], volver: volverCli(c), titulo: 'Certificados I-REC', texto: 'Cada certificado acredita 1 MWh de energía renovable entregada a tu empresa y redimido a su nombre.' }) +
       cifras([
         ['Energía certificada', num(c.mwhIrec) + ' MWh', 'dic 2025 a sep 2026'],
         ['Certificados emitidos', num(c.certIrec.length), 'uno por trimestre'],
@@ -234,6 +243,8 @@
   function render() {
     const h = location.hash.slice(1);
     const m = h.match(/^(c-\d{3})(?:-(contratos|energia|facturas|irec))?(?:-(co2|consumo|ahorro))?$/);
+    // Un cliente solo puede ver sus propias pantallas: cualquier otra dirección lo lleva a su inicio.
+    if (!esAtlas() && (!m || m[1] !== rol())) { location.replace('#' + rol()); return; }
     const c = m && F.cliente(m[1]);
     if (!c) return vistaGlobal();
     if (m[3] && m[2] === 'energia') vistaSub(c, m[3]);
@@ -259,7 +270,11 @@
     $('login').hidden = !enLogin;
     portal.forEach(e => e.hidden = enLogin);
     if (enLogin) { $('correo').value ||= ss('correo') || ''; return; }
-    $('usr-correo').textContent = ss('correo') || '';
+    const sim = ss('simula') === '1' && !esAtlas();
+    $('simula').hidden = !sim;
+    if (sim) $('simula-txt').textContent = `Simulación: estás viendo el portal como lo ve ${F.cliente(rol())?.nombre || 'el cliente'}.`;
+    $('usr-correo').textContent = sim ? F.correoDe(rol()) : (ss('correo') || '');
+    $('logo').setAttribute('href', esAtlas() ? '#clientes' : '#' + rol());
     render();
   }
 
@@ -277,10 +292,20 @@
     btn.disabled = false; btn.textContent = 'Ingresar';
     if (!ok) { err('El correo o la contraseña no son correctos.'); $('clave').select(); return; }
     err(''); $('clave').value = '';
-    ss('acceso', window.ACCESO_HUELLA); ss('correo', correo);
-    location.hash = 'clientes'; // crea un paso en el historial: Volver regresa al login
+    // Piloto: correos @atlasren.com entran a la vista global; los de clientes, a su propio portal.
+    const cod = /@atlasren\.com$/i.test(correo) ? 'atlas' : F.buscarCuenta(correo);
+    if (!cod) { err('Este correo no tiene acceso al portal. Revisa que sea el registrado en tu contrato.'); $('correo').focus(); return; }
+    ss('acceso', window.ACCESO_HUELLA); ss('correo', correo); ss('rol', cod); ss('simula', null);
+    const destino = cod === 'atlas' ? 'clientes' : cod;
+    if (location.hash.slice(1) === destino) mostrar(); else location.hash = destino; // crea un paso en el historial: Volver regresa al login
   });
-  $('cerrar-sesion').onclick = () => { ss('acceso', null); location.hash = ''; mostrar(); };
+  $('cerrar-sesion').onclick = () => { ss('acceso', null); ss('rol', null); ss('simula', null); location.hash = ''; mostrar(); };
+  $('simula-salir').onclick = () => { const c = rol(); ss('rol', 'atlas'); ss('simula', null); if (location.hash === '#' + c) mostrar(); else location.hash = c; };
+
+  // Cuentas de prueba (solo piloto): llenan el correo del login.
+  $('demo-cuentas').innerHTML = [['atlas@atlasren.com', 'Equipo Atlas: vista global'], [F.correoDe('c-004'), `Cliente con I-REC: ${F.cliente('c-004').nombre}`], [F.correoDe('c-001'), `Cliente sin I-REC: ${F.cliente('c-001').nombre}`]]
+    .map(([co, d]) => `<button type="button" data-correo="${esc(co)}">${esc(co)}<small>${esc(d)}</small></button>`).join('');
+  document.querySelectorAll('[data-correo]').forEach(b => b.onclick = () => { $('correo').value = b.dataset.correo; $('clave').focus(); });
 
   let ultimoHash = location.hash;
   addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.estadoFac = 'Todas'; scrollTo(0, 0); } mostrar(); });

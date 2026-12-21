@@ -8,7 +8,13 @@ Molde base del portal donde cada cliente de Atlas ve su página personal: energ�
 - `datos.js`: capa de datos. Hoy genera 150 clientes ficticios. Es el único archivo que hay que cambiar para conectar SharePoint.
 
 - `img/`: foto de fondo del login (versión escritorio y móvil).
-- `acceso.js`: huella (SHA-256) de la clave de demo. El login acepta cualquier correo válido con esa clave. La clave no está en el código. Es solo una cortina para mostrar la maqueta: en un sitio estático no es seguridad real.
+- `acceso.js`: huella (SHA-256) de la clave de demo.
+
+## Acceso en el piloto
+- Correos `@atlasren.com` entran a la vista global (equipo Atlas).
+- Correos de clientes (campo `correo` en `datos.js`) entran solo a su propio portal; cualquier otra dirección los devuelve a su inicio.
+- Desde la vista Atlas, "Ver como cliente" simula la vista de un cliente, con una barra para volver.
+- El login muestra cuentas de prueba. Quitar antes de producción, donde el acceso lo valida el servidor. La clave no está en el código. Es solo una cortina para mostrar la maqueta: en un sitio estático no es seguridad real.
 
 Se abre directamente con `index.html` en el navegador (no necesita servidor ni compilación).
 
