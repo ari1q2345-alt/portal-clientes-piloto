@@ -185,21 +185,33 @@
   let ultimoHash = location.hash;
   addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.cat = 'Todos'; scrollTo(0, 0); } render(); });
   addEventListener('claude:export', e => e.detail.setRows('#lista', F.clientes().map(c => ({ Cliente: c.nombre, RUT: c.rut, 'Región': c.region, MWh: c.mwh, 't CO2': c.co2, PPA: c.nContratos, Documentos: c.nDocs }))));
-  // Cortina de clave para la demo (ver acceso.js). No es seguridad real.
+  // Login del piloto. Acepta cualquier correo válido + la clave de demo (ver acceso.js).
+  // En producción esto lo reemplaza el login real (Microsoft / servidor), nunca el navegador.
   const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const abrirPortal = () => { $('gate').hidden = true; ['app', 'nav'].forEach(i => $(i).hidden = false); document.querySelector('footer').hidden = false; render(); };
+  const portal = ['banner', 'app'].map($).concat([document.querySelector('header'), document.querySelector('footer')]);
+  const abrirPortal = () => { $('login').hidden = true; portal.forEach(e => e.hidden = false); render(); };
   let dentro = false;
   try { dentro = sessionStorage.getItem('acceso') === window.ACCESO_HUELLA; } catch (e) {}
   if (!window.ACCESO_HUELLA || dentro) abrirPortal();
   else {
-    ['app', 'nav'].forEach(i => $(i).hidden = true); document.querySelector('footer').hidden = true;
-    $('gate').hidden = false; $('clave').focus();
-    $('f-clave').addEventListener('submit', async e => {
+    portal.forEach(e => e.hidden = true);
+    $('login').hidden = false;
+    const err = m => { $('login-error').textContent = m; $('login-error').hidden = !m; };
+    $('ver-clave').onclick = () => { const c = $('clave'), v = c.type === 'password'; c.type = v ? 'text' : 'password'; $('ver-clave').textContent = v ? 'Ocultar' : 'Mostrar'; };
+    $('olvide').onclick = () => { $('olvide-msg').hidden = false; };
+    $('f-login').addEventListener('submit', async e => {
       e.preventDefault();
-      if (await huella($('clave').value.trim()) === window.ACCESO_HUELLA) {
-        try { sessionStorage.setItem('acceso', window.ACCESO_HUELLA); } catch (err) {}
-        abrirPortal();
-      } else { $('clave-error').hidden = false; $('clave').select(); }
+      const correo = $('correo').value.trim(), clave = $('clave').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { err('Ingresa un correo válido.'); $('correo').focus(); return; }
+      if (!clave) { err('Ingresa tu contraseña.'); $('clave').focus(); return; }
+      const btn = e.submitter || document.querySelector('.lg-btn');
+      btn.disabled = true; btn.textContent = 'Ingresando…';
+      const ok = await huella(clave.trim()) === window.ACCESO_HUELLA;
+      btn.disabled = false; btn.textContent = 'Ingresar';
+      if (!ok) { err('El correo o la contraseña no son correctos.'); $('clave').select(); return; }
+      err('');
+      try { sessionStorage.setItem('acceso', window.ACCESO_HUELLA); } catch (x) {}
+      abrirPortal();
     });
   }
 }

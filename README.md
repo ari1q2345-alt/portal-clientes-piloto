@@ -7,7 +7,8 @@ Molde base del portal donde cada cliente de Atlas ve su página personal: energ�
 - `app.js`: interfaz (lista interna de clientes, página por cliente, "Cómo funciona"). Solo lee datos a través de `window.Fuente`.
 - `datos.js`: capa de datos. Hoy genera 150 clientes ficticios. Es el único archivo que hay que cambiar para conectar SharePoint.
 
-- `acceso.js`: huella (SHA-256) de la clave de demo. La clave no está en el código. Es solo una cortina para mostrar la maqueta: en un sitio estático no es seguridad real.
+- `img/`: foto de fondo del login (versión escritorio y móvil).
+- `acceso.js`: huella (SHA-256) de la clave de demo. El login acepta cualquier correo válido con esa clave. La clave no está en el código. Es solo una cortina para mostrar la maqueta: en un sitio estático no es seguridad real.
 
 Se abre directamente con `index.html` en el navegador (no necesita servidor ni compilación).
 

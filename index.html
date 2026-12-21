@@ -6,7 +6,7 @@
 <title>Portal de clientes</title>
 <meta name="claude:search" content="Molde piloto de un portal de clientes de energía renovable. Una vista interna lista 150 clientes con buscador, y cada cliente tiene su página personal con su energía mensual, su CO2 evitado, sus contratos PPA y un repositorio de documentos filtrable. Diseño blanco y limpio con azul, ámbar y verde, parecido a un portal de autoservicio.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mut:light-dark(#5b6470,#9aa4b1);
@@ -92,6 +92,33 @@ dialog{border:0;border-radius:18px;padding:24px;max-width:min(480px,92vw);backgr
 dialog::backdrop{background:#0006}
 .ficticio{font-size:13px;color:var(--mut);margin-top:10px}
 .banner{background:var(--ink);color:var(--bg);font-size:14px;padding:8px max(5vw,16px)}
+/* Login */
+#login{position:fixed;inset:0;z-index:20;background:#2b2a26 url(img/fondo.jpg) center 62%/cover no-repeat;color:#fff;overflow-y:auto}
+@media(max-width:900px){#login{background-image:url(img/fondo-movil.jpg)}}
+#login[hidden]{display:none}
+.lg-shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(14,17,20,.72) 0%,rgba(14,17,20,.35) 45%,rgba(14,17,20,.05) 75%);pointer-events:none}
+.lg-inner{position:relative;min-height:100%;max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,64px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:48px;align-items:center}
+.lg-brand{font:600 15px/1.2 'Instrument Sans',system-ui,sans-serif;letter-spacing:.01em}
+.lg-brand span{font-weight:400;opacity:.8;margin-left:8px;padding-left:10px;border-left:1px solid rgba(255,255,255,.5)}
+.lg-lead{font:500 clamp(30px,3.6vw,46px)/1.1 'Instrument Sans',system-ui,sans-serif;max-width:15em;margin:28px 0 0;text-shadow:0 1px 18px rgba(0,0,0,.35)}
+.lg-card{background:#fff;color:#16191d;border-radius:4px;padding:36px 32px 28px;box-shadow:0 24px 60px rgba(0,0,0,.35);display:grid;gap:8px;font-family:'Instrument Sans',system-ui,sans-serif}
+.lg-card h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em}
+.lg-sub{color:#5d646c;margin:0 0 14px;font-size:15px}
+.lg-card label{font-size:14px;font-weight:600}
+.lg-card input{min-height:48px;border:1px solid #c9ced3;border-radius:3px;padding:0 12px;font-size:16px;background:#fff;color:#16191d;margin-bottom:10px}
+.lg-card input:focus{outline:none;border-color:#1d4f73;box-shadow:0 0 0 3px rgba(29,79,115,.18)}
+.lg-row{display:flex;justify-content:space-between;align-items:center}
+.lg-link{background:none;border:0;padding:6px 0;color:#1d4f73;font-weight:600;font-size:14px;cursor:pointer;min-height:32px}
+.lg-link:hover{text-decoration:underline}
+.lg-center{justify-self:center;margin-top:4px}
+.lg-btn{min-height:50px;border:0;border-radius:3px;background:#1d4f73;color:#fff;font-weight:600;font-size:16px;cursor:pointer;margin-top:6px}
+.lg-btn:hover{background:#163d59}
+.lg-btn:disabled{opacity:.7;cursor:wait}
+.lg-err{color:#b42318;font-size:14px;margin:0;background:#fef3f2;padding:8px 10px;border-radius:3px}
+.lg-note{color:#5d646c;font-size:13px;margin:0;text-align:center}
+.lg-card hr{border:0;border-top:1px solid #e6e8eb;margin:14px 0 6px;width:100%}
+@media(max-width:900px){.lg-inner{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px}.lg-shade{background:rgba(14,17,20,.45)}.lg-lead{font-size:26px;margin-top:14px}}
+@media(max-width:480px){.lg-card{padding:28px 20px 22px}}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -105,16 +132,29 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
   </a>
   <nav id="nav"></nav>
 </header>
-<section id="gate" class="band" hidden><div class="wrap" style="max-width:440px;padding-block:8vh">
-  <h1>Portal de clientes</h1>
-  <p class="mut">Versión piloto. Ingresa la clave de demo para entrar.</p>
-  <form id="f-clave" style="display:grid;gap:10px">
-    <label for="clave">Clave</label>
-    <input id="clave" type="password" autocomplete="current-password" required style="min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px">
-    <button class="btn on" type="submit" style="justify-content:center">Entrar</button>
-    <p id="clave-error" class="small" style="color:var(--red)" hidden>Clave incorrecta. Prueba de nuevo.</p>
-  </form>
-</div></section>
+<section id="login" hidden>
+  <div class="lg-shade"></div>
+  <div class="lg-inner">
+    <div class="lg-side">
+      <div class="lg-brand">Atlas <span>Portal de clientes</span></div>
+      <p class="lg-lead">Tus contratos, tu energía y tu CO2 evitado, en un solo lugar.</p>
+    </div>
+    <form id="f-login" class="lg-card" novalidate>
+      <h1>Iniciar sesión</h1>
+      <p class="lg-sub">Ingresa con el correo registrado en tu contrato.</p>
+      <label for="correo">Correo</label>
+      <input id="correo" type="email" autocomplete="username" inputmode="email" placeholder="nombre@empresa.cl" required>
+      <div class="lg-row"><label for="clave">Contraseña</label><button type="button" id="ver-clave" class="lg-link" aria-controls="clave">Mostrar</button></div>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <p id="login-error" class="lg-err" role="alert" hidden></p>
+      <button class="lg-btn" type="submit">Ingresar</button>
+      <button type="button" id="olvide" class="lg-link lg-center">¿Olvidaste tu contraseña?</button>
+      <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
+      <hr>
+      <p class="lg-note">Versión piloto con datos de ejemplo.</p>
+    </form>
+  </div>
+</section>
 <main id="app"><div class="band wrap">Cargando…</div></main>
 <footer class="band"><div class="wrap">Molde base del portal de clientes. En producción cada cliente entra con su cuenta y solo ve su propia página y sus documentos.</div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" class="mut"></p><button class="btn" id="dlg-c">Cerrar</button></dialog>
