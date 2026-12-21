@@ -353,6 +353,19 @@
   $('cerrar-sesion').onclick = () => { ss('acceso', null); ss('rol', null); ss('simula', null); location.hash = ''; mostrar(); };
   $('simula-salir').onclick = () => { const c = rol(); ss('rol', 'atlas'); ss('simula', null); if (location.hash === '#' + c) mostrar(); else location.hash = c; };
 
+  // Frase del login: una al azar cada vez que se abre la página
+  const FRASES = [
+    'Tu realidad como cliente al alcance de un solo click.',
+    'Acierta es transparente con sus clientes, por eso tenemos toda tu información de manera accesible.',
+    'Tus contratos, tu energía y tu CO2 evitado, en un solo lugar.',
+    'Mira cuánto ahorras y cuánto CO2 evitas, cuando quieras.',
+    'Toda la energía renovable de tu empresa, clara y a la vista.',
+    'Tus facturas, certificados y contratos, siempre disponibles para ti.',
+    'Sigue mes a mes el impacto de tu energía limpia.',
+    'Información clara de tu contrato, sin tener que pedirla.'
+  ];
+  $('frase').textContent = FRASES[Math.floor(Math.random() * FRASES.length)];
+
   // Cuentas de prueba (solo piloto): llenan el correo del login.
   $('demo-cuentas').innerHTML = [['atlas@atlasren.com', 'Equipo Atlas: vista global'], [F.correoDe('c-004'), `Cliente con I-REC: ${F.cliente('c-004').nombre}`], [F.correoDe('c-001'), `Cliente sin I-REC: ${F.cliente('c-001').nombre}`]]
     .map(([co, d]) => `<button type="button" data-correo="${esc(co)}">${esc(co)}<small>${esc(d)}</small></button>`).join('');

@@ -150,14 +150,17 @@ dialog::backdrop{background:#1d232a99}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 16px;padding-inline-start:calc(8em + 16px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}td.n{text-align:start}.top .usr .correo{display:none}}
 @media(prefers-reduced-motion:reduce){.sec{transition:none}}
 /* Login */
-#login{position:fixed;inset:0;z-index:20;background:#ff7a18 url(img/fondo.jpg) center 62%/cover no-repeat;color:#fff;overflow-y:auto}
-@media(max-width:900px){#login{background-image:url(img/fondo-movil.jpg)}}
+#login{position:fixed;inset:0;z-index:20;background:#5a4632;color:#fff;overflow-y:auto}
+#login::before{content:"";position:fixed;inset:0;background:url(img/fondo.jpg) center 62%/cover no-repeat;transform-origin:60% 60%;animation:kb 40s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
+@media(prefers-reduced-motion:reduce){#login::before{animation:none}}
+@media(max-width:900px){#login::before{background-image:url(img/fondo-movil.jpg)}}
 #login[hidden]{display:none}
-.lg-shade{position:fixed;inset:0;background:linear-gradient(115deg,rgba(240,90,20,.72) 0%,rgba(255,122,24,.48) 35%,rgba(250,170,10,.16) 65%,rgba(0,0,0,0) 100%);pointer-events:none}
+.lg-shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(14,17,20,.62) 0%,rgba(14,17,20,.3) 45%,rgba(14,17,20,0) 75%);pointer-events:none}
 .lg-inner{position:relative;min-height:100%;max-width:1240px;margin:0 auto;padding:clamp(24px,5vw,64px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:48px;align-items:center}
 .lg-brand{font:600 15px/1.2 'Instrument Sans',system-ui,sans-serif;letter-spacing:.01em}
 .lg-brand span{font-weight:400;opacity:.8;margin-left:8px;padding-left:10px;border-left:1px solid rgba(255,255,255,.5)}
-.lg-lead{font:500 clamp(30px,3.6vw,46px)/1.1 'Instrument Sans',system-ui,sans-serif;max-width:15em;margin:28px 0 0;text-shadow:0 1px 16px rgba(60,20,0,.45)}
+.lg-lead{font:500 clamp(30px,3.6vw,46px)/1.1 'Instrument Sans',system-ui,sans-serif;max-width:15em;margin:28px 0 0;text-shadow:0 1px 18px rgba(0,0,0,.4);min-height:3.3em}
 .lg-card{background:#fff;color:#16191d;border-radius:20px;padding:36px 32px 28px;box-shadow:0 24px 60px rgba(120,40,0,.3);display:grid;gap:8px;font-family:'Instrument Sans',system-ui,sans-serif}
 .lg-card h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em}
 .lg-sub{color:#5d646c;margin:0 0 14px;font-size:15px}
@@ -176,7 +179,7 @@ dialog::backdrop{background:#1d232a99}
 .lg-demo{font-size:14px;background:#fff7ef;border-radius:12px;padding:10px 14px}.lg-demo summary{cursor:pointer;font-weight:600;color:#c2410c;min-height:28px}.lg-demo button{display:block;width:100%;text-align:left;background:#fff;border:1px solid #f1dcc8;border-radius:10px;padding:8px 12px;margin-top:8px;cursor:pointer;font-size:14px}.lg-demo button:hover{border-color:#ff6a1d}.lg-demo small{display:block;color:#5d646c}
 .simula{background:#1d232a;color:#fff;font-size:14px}.simula .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-height:48px;padding-block:6px}.simula button{background:#fff;color:#1d232a;border:0;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:14px}
 .lg-card hr{border:0;border-top:1px solid #e6e8eb;margin:14px 0 6px;width:100%}
-@media(max-width:900px){.lg-inner{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px}.lg-shade{background:linear-gradient(180deg,rgba(240,90,20,.7),rgba(250,150,10,.45))}.lg-lead{font-size:26px;margin-top:14px}}
+@media(max-width:900px){.lg-inner{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px}.lg-shade{background:rgba(14,17,20,.42)}.lg-lead{font-size:26px;margin-top:14px}}
 @media(max-width:480px){.lg-card{padding:28px 20px 22px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -191,7 +194,7 @@ dialog::backdrop{background:#1d232a99}
   <div class="lg-inner">
     <div class="lg-side">
       <div class="lg-brand"><img src="img/logo-atlas-blanco.png" alt="Atlas Renewable Energy" style="height:44px;width:auto;vertical-align:middle"> <span>Portal de clientes</span></div>
-      <p class="lg-lead">Tus contratos, tu energía y tu CO2 evitado, en un solo lugar.</p>
+      <p class="lg-lead" id="frase">Tus contratos, tu energía y tu CO2 evitado, en un solo lugar.</p>
     </div>
     <form id="f-login" class="lg-card" novalidate>
       <h1>Iniciar sesión</h1>
@@ -206,15 +209,15 @@ dialog::backdrop{background:#1d232a99}
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
       <details class="lg-demo"><summary>Cuentas de prueba del piloto</summary><div id="demo-cuentas"></div></details>
-      <p class="lg-note">Versión piloto 10 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 11 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
 <footer><div class="wrap">Atlas Renewable Energy · Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><div id="dlg-b"></div><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
-<script src="acceso.js?v=10"></script>
-<script src="datos.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="acceso.js?v=11"></script>
+<script src="datos.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
