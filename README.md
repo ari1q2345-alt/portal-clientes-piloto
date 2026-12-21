@@ -4,6 +4,7 @@ Molde base del portal donde cada cliente de Atlas ve su página personal: energ�
 
 ## Archivos
 - `index.html`: estructura y estilos.
+- `graficos.js`: gráficos SVG propios (barras, curva y mini gráficos), sin librerías.
 - `app.js`: interfaz (lista interna de clientes, página por cliente, "Cómo funciona"). Solo lee datos a través de `window.Fuente`.
 - `datos.js`: capa de datos. Hoy genera 150 clientes ficticios. Es el único archivo que hay que cambiar para conectar SharePoint.
 

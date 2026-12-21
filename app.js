@@ -39,10 +39,6 @@
   const suma = a => a.reduce((x, y) => x + y, 0);
   const pdf = () => '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1h16l9 9v24a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="#cfd3d8" stroke-width="1.4"/><path d="M19 1v9h9" fill="none" stroke="#cfd3d8" stroke-width="1.4"/><rect x="0" y="20" width="22" height="10" rx="1.5" fill="#d0461a"/><text x="11" y="27.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">PDF</text></svg>';
   const docsHTML = lista => lista.length ? `<div class="docs">${lista.map((d, i) => `<button class="doc" data-doc="${i}">${pdf()}<span><b>${esc(d.nombre)}</b><span>${esc(d.periodo)} · publicado ${fecha(d.fecha)}</span></span><span class="ver">Ver</span></button>`).join('')}</div>` : '<p class="vacio">No hay documentos.</p>';
-  const barras = (serie, color, fmt) => {
-    const max = Math.max(...serie);
-    return `<div class="bars">${serie.map((v, k) => `<div class="bar" title="${F.meses[k]}: ${fmt(v)}"><small>${fmt(v)}</small><i style="height:${(v / max) * 80}%;background:${color}"></i><em>${F.meses[k]}</em></div>`).join('')}</div>`;
-  };
 
   // Cabecera con la marca: migas, botón Volver propio, título
   function hero({ migas = [], volver, titulo, texto = '' }) {
@@ -165,21 +161,17 @@
   const fmtSub = k => k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: v < 1e7 ? 1 : 0 })) : num;
   const totalSub = (c, k) => k === 'ahorro' ? mm(c.ahorroTotal) : k === 'co2' ? num(c.tco2) + ' t' : num(c.mwh) + ' MWh';
   function vistaEnergia(c) {
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: volverCli(c), titulo: 'Energía y Finanzas', texto: `Tres carpetas con tus resultados de ${F.periodo} y sus documentos de respaldo.` }) + `
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: volverCli(c), titulo: 'Energía y Finanzas', texto: 'Tres carpetas con tus resultados y sus documentos de respaldo. Los gráficos muestran los últimos 12 meses.' }) + `
       <section><div class="wrap"><div class="secciones">${Object.entries(SUB).map(([k, x]) => `<a class="sec" href="#${c.codigo}-energia-${k}">
         <span class="ico" style="background:${x.fondo};color:${x.color}">${ICO[k]}</span>
         <span><h3>${x.titulo}</h3><p>${x.texto}</p></span>
-        <div style="height:90px">${barras(c[x.serie], x.color, () => '').replace('class="bars"', 'class="bars" style="height:90px"')}</div>
+        <div class="graf-c" data-spark="${k}" style="height:80px"></div>
         <span class="dato"><b>${totalSub(c, k)}</b><span>${c.docs[k].length} documentos</span></span>
         <span class="ir">Abrir carpeta →</span></a>`).join('')}</div></div></section>`;
+    document.querySelectorAll('[data-spark]').forEach(el => { const k = el.dataset.spark; Graf.montar(el, { tipo: 'area', mini: true, alto: 80, color: SUB[k].color, datos: c.historia.slice(-12).map(r => ({ v: r[CAMPO[k]] })) }); });
   }
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const CAMPO = { co2: 'co2', consumo: 'mwh', ahorro: 'ahorro' };
-  // Barras con etiquetas propias: pares [etiqueta, valor]
-  const barrasP = (pares, color, fmt) => {
-    const max = Math.max(...pares.map(p => p[1]));
-    return `<div class="bars" style="grid-template-columns:repeat(${pares.length},minmax(0,1fr))">${pares.map(([l, v]) => `<div class="bar" title="${esc(l)}: ${fmt(v)}"><small>${fmt(v)}</small><i style="height:${(v / max) * 80}%;background:${color}"></i><em>${esc(l)}</em></div>`).join('')}</div>`;
-  };
   function vistaSub(c, k) {
     const x = SUB[k], h = c.historia, campo = CAMPO[k];
     const uni = k === 'co2' ? 't' : 'MWh';
@@ -194,7 +186,10 @@
     const cambio = pct(ult[campo], prev[campo]);
     const desde = `${MES[h[0].m - 1]} ${h[0].y}`;
     const modo = st.graf || '6m';
-    const pares = modo === '6m' ? seis.map(r => [`${MES[r.m - 1]} ${String(r.y).slice(2)}`, r[campo]]) : anios.map(a => [a.meses < 12 ? `${a.y}*` : String(a.y), a.v]);
+    const datosG = modo === '6m'
+      ? seis.map(r => ({ l: MES[r.m - 1], v: r[campo], tip: `${MES[r.m - 1]} ${r.y}` }))
+      : h.map((r, i) => ({ l: MES[r.m - 1], v: r[campo], tip: `${MES[r.m - 1]} ${r.y}`, tick: r.m === 1 ? String(r.y) : '' }));
+    const eje = k === 'ahorro' ? (v => `${(v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 0 })} MM`) : (v => num(v));
     const max6 = Math.max(...seis.map(r => r[campo])), maxA = Math.max(...anios.map(a => a.v));
     const extra = k === 'ahorro' ? `Cifras del gráfico en millones de pesos. Precio PPA de ejemplo ${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.`
       : k === 'co2' ? `Calculado con un factor de ejemplo de ${String(F.FACTOR_CO2).replace('.', ',')} t de CO2 por MWh.` : 'Energía medida en el punto de suministro.';
@@ -209,10 +204,10 @@
       ]).replace('class="cifras"', `class="cifras" style="--c:${x.color}"`) + `
       <section><div class="wrap dos">
         <div class="panel graf">
-          <div class="chart-top"><h3 style="margin:0;font-size:18px;font-weight:600">${modo === '6m' ? 'Mes a mes' : `Por año, desde ${h[0].y}`}</h3>
+          <div class="chart-top"><h3 style="margin:0;font-size:18px;font-weight:600">${modo === '6m' ? 'Mes a mes' : `Mes a mes desde ${desde}`}</h3>
             <div class="seg" role="group" aria-label="Periodo del gráfico"><button data-graf="6m" class="${modo === '6m' ? 'on' : ''}">Últimos 6 meses</button><button data-graf="todo" class="${modo === 'todo' ? 'on' : ''}">Todo el contrato</button></div></div>
-          ${barrasP(pares, x.color, corto)}
-          <p class="nota">${extra}${modo === 'todo' && anios.some(a => a.meses < 12) ? ' * Año con menos de 12 meses como cliente.' : ''}</p>
+          <div class="graf-c" id="g-main"></div>
+          <p class="nota">${extra}</p>
         </div>
         <div class="panel viva" style="--c:${x.color}">
           <div class="cab"><h3>Últimos 6 meses</h3><span class="tag gris">${uni === 't' ? 't CO2' : k === 'ahorro' ? 'CLP' : 'MWh'}</span></div>
@@ -228,6 +223,7 @@
             <tr class="total"><td><b>Total</b></td><td class="n"><b>${h.length}</b></td>${k !== 'consumo' ? `<td class="n"><b>${num(suma(h.map(r => r.mwh)))}</b></td>` : ''}<td class="n"><b>${val(total)}</b></td><td></td></tr></tbody>
         </table></div>
       </div></div></section>`;
+    Graf.montar($('g-main'), { tipo: modo === '6m' ? 'barras' : 'area', datos: datosG, color: x.color, fmt: corto, fmtEje: eje, fmtTip: val, alto: 300 });
     document.querySelectorAll('[data-graf]').forEach(b => b.onclick = () => { st.graf = b.dataset.graf; vistaSub(c, k); });
     $('ver-docs').onclick = () => abrirDocs(x.docs, c.docs[k]);
   }
