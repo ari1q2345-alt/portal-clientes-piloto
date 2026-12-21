@@ -1,4 +1,4 @@
-/* Interfaz del portal. Solo lee datos a través de window.Fuente (datos.js).
+/* Interfaz del portal. Solo lee datos a través de window.Fuente (datos.js), que puede ser la demo o un servidor.
 
    Direcciones (cada pantalla tiene la suya, así funcionan Volver del navegador y el botón Volver propio):
      #clientes                   vista global con todos los clientes
@@ -13,11 +13,13 @@
 */
 {
   const F = window.Fuente;
+  const PERIODO = 'los últimos 12 meses';
+  const ficticio = t => window.PORTAL_CONFIG.datosFicticios ? t : ''; // avisos que solo aplican a datos de ejemplo
   const $ = id => document.getElementById(id);
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Math.round(n).toLocaleString('es-CL');
-  const clp = n => '$' + Math.round(n).toLocaleString('es-CL');
-  const mm = n => '$' + (n / 1e6).toLocaleString('es-CL', { maximumFractionDigits: n >= 1e9 ? 0 : 1 }) + ' MM';
+  const clp = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('es-CL');
+  const mm = n => (n < 0 ? '-$' : '$') + (Math.abs(n) / 1e6).toLocaleString('es-CL', { maximumFractionDigits: Math.abs(n) >= 1e9 ? 0 : 1 }) + ' MM';
   const fecha = f => { const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const st = { q: '', region: '', orden: 'nombre', estadoFac: 'Todas' };
 
@@ -37,8 +39,8 @@
     ahorro: { titulo: 'Ahorro económico', color: 'var(--ah)', fondo: '#e6eef5', serie: 'ahorro', unidad: 'CLP', texto: 'Lo que tu empresa ahorró con su contrato, comparado con la tarifa de referencia.', docs: 'Informes de ahorro' }
   };
   const suma = a => a.reduce((x, y) => x + y, 0);
+  const ancho = (v, max) => max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0; // % de una barra, a salvo de ceros y negativos
   const pdf = () => '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1h16l9 9v24a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="#cfd3d8" stroke-width="1.4"/><path d="M19 1v9h9" fill="none" stroke="#cfd3d8" stroke-width="1.4"/><rect x="0" y="20" width="22" height="10" rx="1.5" fill="#d0461a"/><text x="11" y="27.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">PDF</text></svg>';
-  const docsHTML = lista => lista.length ? `<div class="docs">${lista.map((d, i) => `<button class="doc" data-doc="${i}">${pdf()}<span><b>${esc(d.nombre)}</b><span>${esc(d.periodo)} · publicado ${fecha(d.fecha)}</span></span><span class="ver">Ver</span></button>`).join('')}</div>` : '<p class="vacio">No hay documentos.</p>';
 
   // Cabecera con la marca: migas, botón Volver propio, título
   function hero({ migas = [], volver, titulo, texto = '' }) {
@@ -49,21 +51,20 @@
   const cifras = arr => `<div class="wrap"><div class="cifras">${arr.map(c => `<div class="cifra"><span>${c[0]}</span><b>${c[1]}</b>${c[2] ? `<small>${c[2]}</small>` : ''}</div>`).join('')}</div></div>`;
 
   /* ---------- Vista global: todos los clientes ---------- */
-  function vistaGlobal() {
-    const todos = F.clientes();
+  function vistaGlobal(todos) {
     const regiones = [...new Set(todos.map(c => c.region))].sort();
     const q = st.q.toLowerCase();
     let lista = todos.filter(c => (!q || c.nombre.toLowerCase().includes(q) || c.rut.toLowerCase().includes(q)) && (!st.region || c.region === st.region));
     const ord = { nombre: (a, b) => a.nombre.localeCompare(b.nombre), mwh: (a, b) => b.mwh - a.mwh, ahorro: (a, b) => b.ahorroTotal - a.ahorroTotal, pend: (a, b) => b.montoPorPagar - a.montoPorPagar }[st.orden];
     lista = lista.sort(ord);
     const S = k => suma(todos.map(c => c[k]));
-    $('app').innerHTML = hero({ titulo: 'Vista global de clientes', texto: `Resumen de ${todos.length} clientes en ${F.periodo}. Elige un cliente para ver su portal tal como lo ve él.` }) +
+    $('app').innerHTML = hero({ titulo: 'Vista global de clientes', texto: `Resumen de ${todos.length} clientes en ${PERIODO}. Elige un cliente para ver su portal tal como lo ve él.` }) +
       cifras([
         ['Clientes activos', num(todos.length), `${num(S('nPPA'))} PPA · ${num(todos.filter(c => c.irec).length)} con I-REC`],
-        ['Energía suministrada', num(S('mwh') / 1000) + ' GWh', F.periodo],
-        ['CO2 evitado', num(S('tco2')) + ' t', F.periodo],
+        ['Energía suministrada', num(S('mwh') / 1000) + ' GWh', PERIODO],
+        ['CO2 evitado', num(S('tco2')) + ' t', PERIODO],
         ['Ahorro de los clientes', mm(S('ahorroTotal')), 'frente a tarifa de referencia'],
-        ['Facturas por pagar', num(S('porPagar')), mm(S('montoPorPagar')) + ' en total']
+        ...(todos.some(c => c.conEstadoPago) ? [['Facturas por pagar', num(S('porPagar')), mm(S('montoPorPagar')) + ' en total']] : [])
       ]) + `
       <section><div class="wrap">
         <div class="panel">
@@ -78,32 +79,35 @@
               <td><a class="nom" href="#${esc(c.codigo)}">${esc(c.nombre)}</a><span class="rut">${esc(c.rut)}</span></td>
               <td>${esc(c.region)}</td><td class="n">${num(c.mwh)}</td><td class="n">${num(c.tco2)}</td><td class="n">${mm(c.ahorroTotal)}</td>
               <td>${c.nPPA} PPA${c.nAdendas ? ` · ${c.nAdendas} adenda${c.nAdendas > 1 ? 's' : ''}` : ''}${c.irec ? ' <span class="tag ok">I-REC</span>' : ''}</td>
-              <td>${c.porPagar ? `<span class="tag pend">${c.porPagar} por pagar</span>` : '<span class="tag ok">Al día</span>'}</td></tr>`).join('')}</tbody>
+              <td>${c.porPagar ? `<span class="tag pend">${c.porPagar} por pagar</span>` : c.conEstadoPago ? '<span class="tag ok">Al día</span>' : ''}</td></tr>`).join('')}</tbody>
           </table></div>
           ${lista.length ? '' : '<p class="vacio">Ningún cliente coincide con la búsqueda.</p>'}
-          <div class="pie"><span>${lista.length} de ${todos.length} clientes</span><span>Nombres, RUT y cifras ficticios.</span></div>
+          <div class="pie"><span>${lista.length} de ${todos.length} clientes</span><span>${ficticio('Nombres, RUT y cifras ficticios.')}</span></div>
         </div>
       </div></section>`;
     const qi = $('q');
-    qi.addEventListener('input', () => { st.q = qi.value; const p = qi.selectionStart; vistaGlobal(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); });
-    $('region').onchange = e => { st.region = e.target.value; vistaGlobal(); };
-    $('orden').onchange = e => { st.orden = e.target.value; vistaGlobal(); };
+    qi.addEventListener('input', () => { st.q = qi.value; const p = qi.selectionStart; vistaGlobal(todos); const n = $('q'); n.focus(); n.setSelectionRange(p, p); });
+    $('region').onchange = e => { st.region = e.target.value; vistaGlobal(todos); };
+    $('orden').onchange = e => { st.orden = e.target.value; vistaGlobal(todos); };
     document.querySelectorAll('tr.fila').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.hash = tr.dataset.ir; });
   }
 
   /* ---------- Inicio del cliente ---------- */
-  // Rol de la sesión: 'atlas' (vista global) o el código de un cliente (solo ve lo suyo).
-  const rol = () => ss('rol') || 'atlas';
+  // Quién está mirando: 'atlas' (vista global) o el código de un cliente (solo ve lo suyo).
+  // El rol viene de la sesión que entrega Fuente. "Ver como cliente" solo cambia lo que ve alguien de Atlas.
+  let sesion = null;
+  const simulado = () => sesion?.rol === 'atlas' ? ss('simula') : null;
+  const rol = () => simulado() || (sesion.rol === 'atlas' ? 'atlas' : sesion.codigo);
   const esAtlas = () => rol() === 'atlas';
   const migaCli = c => esAtlas() ? [['Todos los clientes', 'clientes'], [c.nombre, c.codigo]] : [['Inicio', c.codigo]];
   const volverCli = c => esAtlas() ? [c.nombre, c.codigo] : ['inicio', c.codigo];
   function vistaCliente(c) {
-    const ult = c.facturas[0];
-    const vig = c.contratos.map(p => p.termino).sort().pop();
+    const ult = c.facturas[0]; // puede no haber: cliente nuevo
+    const vig = c.contratos.map(p => p.termino).filter(Boolean).sort().pop();
     const tarjetas = [
-      { r: 'contratos', t: 'Contratos', p: 'Tus PPA y sus adendas, con plazos y condiciones.', ico: ICO.contratos, bg: '#fff1e0', col: '#c2410c', d: [`${c.nPPA} PPA · ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}`, `Vigente hasta ${fecha(vig)}`] },
+      { r: 'contratos', t: 'Contratos', p: 'Tus PPA y sus adendas, con plazos y condiciones.', ico: ICO.contratos, bg: '#fff1e0', col: '#c2410c', d: [`${c.nPPA} PPA · ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}`, vig ? `Vigente hasta ${fecha(vig)}` : ''] },
       { r: 'energia', t: 'Energía y Finanzas', p: 'CO2 evitado, consumo de energía y ahorro económico.', ico: ICO.energia, bg: '#fff3dc', col: '#b86e00', d: [`${num(c.mwh)} MWh`, `${mm(c.ahorroTotal)} ahorrados`] },
-      { r: 'facturas', t: 'Facturas', p: 'Todas las facturas de tu empresa, con su estado de pago.', ico: ICO.facturas, bg: '#e6eef5', col: '#1d4f73', d: [`${c.facturas.length} facturas`, c.porPagar ? `${c.porPagar} por pagar` : 'Al día'] }
+      { r: 'facturas', t: 'Facturas', p: 'Todas las facturas de tu empresa, con su estado de pago.', ico: ICO.facturas, bg: '#e6eef5', col: '#1d4f73', d: [`${c.facturas.length} facturas`, c.porPagar ? `${c.porPagar} por pagar` : c.conEstadoPago ? 'Al día' : ''] }
     ];
     // Sección condicional: solo si el cliente pidió certificados I-REC
     if (c.irec) tarjetas.push({ r: 'irec', t: 'Certificados I-REC', p: 'Certificados que respaldan el origen renovable de tu energía.', ico: ICO.irec, bg: '#e7f4ec', col: '#1f6b42', d: [`${c.certIrec.length} certificados`, `${num(c.mwhIrec)} MWh certificados`] });
@@ -113,10 +117,10 @@
       : hero({ titulo: `Hola, ${esc(c.nombre)}`, texto: `Bienvenido a tu portal. Aquí están tus contratos, tu energía, tus facturas y tus certificados. Tu ejecutivo comercial es ${esc(c.ejecutivo)}.` });
     $('app').innerHTML = h +
       cifras([
-        ['Energía suministrada', num(c.mwh) + ' MWh', F.periodo],
-        ['CO2 evitado', num(c.tco2) + ' t', F.periodo],
-        ['Ahorro económico', mm(c.ahorroTotal), F.periodo],
-        ['Última factura', clp(ult.total), `${ult.periodo} · ${ult.estado.toLowerCase()}`]
+        ['Energía suministrada', num(c.mwh) + ' MWh', PERIODO],
+        ['CO2 evitado', num(c.tco2) + ' t', PERIODO],
+        ['Ahorro económico', mm(c.ahorroTotal), PERIODO],
+        ['Última factura', ult ? clp(ult.total) : '–', ult ? esc([ult.periodo, ult.estado?.toLowerCase()].filter(Boolean).join(' · ')) : 'Aún no hay facturas']
       ]) + `
       <section><div class="wrap">
         <h2>Secciones</h2><p class="sub">Elige una sección para ver el detalle y los documentos.</p>
@@ -126,7 +130,7 @@
           <span class="dato"><b>${x.d[0]}</b><span>${x.d[1]}</span></span>
           <span class="ir">Abrir ${({ contratos: 'contratos', energia: 'energía y finanzas', facturas: 'facturas', irec: 'certificados I-REC' })[x.r]} →</span></a>`).join('')}</div>
       </div></section>`;
-    const vc = $('ver-como'); if (vc) vc.onclick = () => { ss('rol', c.codigo); ss('simula', '1'); mostrar(); };
+    const vc = $('ver-como'); if (vc) vc.onclick = () => { ss('simula', c.codigo); mostrar(); };
   }
 
   /* ---------- Contratos ---------- */
@@ -149,11 +153,12 @@
           <button class="doc" data-c="${pi}" data-a="-1">${pdf()}<span><b>Contrato ${esc(p.id)}</b><span>Contrato principal · firmado ${fecha(p.firma)}</span></span><span class="ver">Ver</span></button>
           ${p.adendas.map((a, ai) => `<button class="doc" data-c="${pi}" data-a="${ai}" style="padding-left:40px">${pdf()}<span><b>Adenda ${a.numero}: ${esc(a.motivo)}</b><span>${esc(a.id)} · firmada ${fecha(a.firma)}</span></span><span class="ver">Ver</span></button>`).join('')}
         </article>`; }).join('')}
-        <p class="nota">Contratos y adendas de ejemplo.</p>
+        ${c.contratos.length ? '' : '<div class="panel"><p class="vacio">Aún no hay contratos publicados.</p></div>'}
+        <p class="nota">${ficticio('Contratos y adendas de ejemplo.')}</p>
       </div></section>`;
     document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
       const p = c.contratos[+b.dataset.c], a = +b.dataset.a;
-      abrir(a < 0 ? `Contrato ${p.id}` : `Adenda ${p.adendas[a].numero} · ${p.adendas[a].id}`);
+      if (a < 0) verDoc(c, p.id, `Contrato ${p.id}`); else verDoc(c, p.adendas[a].id, `Adenda ${p.adendas[a].numero} · ${p.adendas[a].id}`);
     });
   }
 
@@ -174,6 +179,13 @@
   const CAMPO = { co2: 'co2', consumo: 'mwh', ahorro: 'ahorro' };
   function vistaSub(c, k) {
     const x = SUB[k], h = c.historia, campo = CAMPO[k];
+    const cabeza = texto => hero({ migas: [...migaCli(c), ['Energía y Finanzas', c.codigo + '-energia'], [x.titulo, '']], volver: ['Energía y Finanzas', c.codigo + '-energia'], titulo: x.titulo, texto })
+      .replace('</a></div>', `</a><button class="btn pri" id="ver-docs">${x.docs} (${c.docs[k].length})</button></div>`);
+    const alAbrirDocs = () => { $('ver-docs').onclick = () => abrirDocs(c, x.docs, c.docs[k]); };
+    if (!h.length) {
+      $('app').innerHTML = cabeza(x.texto) + '<section><div class="wrap"><div class="panel"><p class="vacio">Aún no hay cifras mensuales publicadas. Aparecerán aquí después de tu primer mes de suministro.</p></div></div></section>';
+      return alAbrirDocs();
+    }
     const uni = k === 'co2' ? 't' : 'MWh';
     const val = v => k === 'ahorro' ? mm(v) : `${num(v)} ${uni}`;
     const corto = k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 0 })) : num;
@@ -182,8 +194,8 @@
     const llenos = anios.filter(a => a.meses === 12);
     const mejor = [...(llenos.length ? llenos : anios)].sort((p, q) => q.v - p.v)[0];
     const seis = h.slice(-6), ult = h.at(-1), prev = h.at(-2);
-    const pct = (a, b) => Math.round(((a - b) / b) * 100);
-    const cambio = pct(ult[campo], prev[campo]);
+    const pct = (a, b) => b > 0 ? Math.round(((a - b) / b) * 100) : null; // sin mes anterior válido no hay variación
+    const cambio = prev ? pct(ult[campo], prev[campo]) : null;
     const desde = `${MES[h[0].m - 1]} ${h[0].y}`;
     const modo = st.graf || '6m';
     const datosG = modo === '6m'
@@ -191,16 +203,15 @@
       : h.map((r, i) => ({ l: MES[r.m - 1], v: r[campo], tip: `${MES[r.m - 1]} ${r.y}`, tick: r.m === 1 ? String(r.y) : '' }));
     const eje = k === 'ahorro' ? (v => `${(v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 0 })} MM`) : (v => num(v));
     const max6 = Math.max(...seis.map(r => r[campo])), maxA = Math.max(...anios.map(a => a.v));
-    const extra = k === 'ahorro' ? `Cifras del gráfico en millones de pesos. Precio PPA de ejemplo ${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.`
-      : k === 'co2' ? `Calculado con un factor de ejemplo de ${String(F.FACTOR_CO2).replace('.', ',')} t de CO2 por MWh.` : 'Energía medida en el punto de suministro.';
-    const varTag = v => `<span class="var ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}&nbsp;%</span>`;
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', c.codigo + '-energia'], [x.titulo, '']], volver: ['Energía y Finanzas', c.codigo + '-energia'], titulo: x.titulo, texto: `${x.texto} Desde ${desde}, cuando comenzó tu contrato.` })
-        .replace('</a></div>', `</a><button class="btn pri" id="ver-docs">${x.docs} (${c.docs[k].length})</button></div>`) +
+    const extra = k === 'ahorro' ? `Cifras del gráfico en millones de pesos. ${c.precio && c.tarifaRef ? `Precio PPA ${ficticio('de ejemplo ')}${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.` : ''}`
+      : k === 'co2' ? (c.factorCO2 ? `Calculado con un factor ${ficticio('de ejemplo ')}de ${String(c.factorCO2).replace('.', ',')} t de CO2 por MWh.` : '') : 'Energía medida en el punto de suministro.';
+    const varTag = v => v === null ? '<span></span>' : `<span class="var ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}&nbsp;%</span>`;
+    $('app').innerHTML = cabeza(`${x.texto} Desde ${desde}, cuando comenzó tu contrato.`) +
       cifras([
         [`${x.titulo}, total como cliente`, val(total), `desde ${desde} · ${h.length} meses`],
         ['Promedio por año', val((total / h.length) * 12)],
         ['Mejor año', val(mejor.v), String(mejor.y)],
-        [`Último mes (${MES[ult.m - 1]} ${ult.y})`, val(ult[campo]), `${cambio >= 0 ? '+' : ''}${cambio}&nbsp;% frente a ${MES[prev.m - 1]}`]
+        [`Último mes (${MES[ult.m - 1]} ${ult.y})`, val(ult[campo]), cambio === null ? '' : `${cambio >= 0 ? '+' : ''}${cambio}&nbsp;% frente a ${MES[prev.m - 1]}`]
       ]).replace('class="cifras"', `class="cifras" style="--c:${x.color}"`) + `
       <section><div class="wrap dos">
         <div class="panel graf">
@@ -212,119 +223,148 @@
         <div class="panel viva" style="--c:${x.color}">
           <div class="cab"><h3>Últimos 6 meses</h3><span class="tag gris">${uni === 't' ? 't CO2' : k === 'ahorro' ? 'CLP' : 'MWh'}</span></div>
           <div class="filas">${seis.slice().reverse().map((r, i, arr) => { const p = h[h.length - 2 - i]; return `
-            <div class="fila6"><b>${MES[r.m - 1]} ${r.y}</b><span class="mbar"><i style="width:${(r[campo] / max6) * 100}%"></i></span><span class="v">${val(r[campo])}</span>${p ? varTag(pct(r[campo], p[campo])) : '<span></span>'}</div>`; }).join('')}</div>
+            <div class="fila6"><b>${MES[r.m - 1]} ${r.y}</b><span class="mbar"><i style="width:${ancho(r[campo], max6)}%"></i></span><span class="v">${val(r[campo])}</span>${p ? varTag(pct(r[campo], p[campo])) : '<span></span>'}</div>`; }).join('')}</div>
         </div>
       </div></section>
       <section style="padding-top:0"><div class="wrap"><div class="panel viva" style="--c:${x.color}">
         <div class="cab"><h3>Total por año</h3><span class="small" style="color:var(--mut);font-size:14px">desde ${desde}</span></div>
         <div class="scroll"><table class="stack">
           <thead><tr><th>Año</th><th class="n">Meses como cliente</th>${k !== 'consumo' ? '<th class="n">Energía (MWh)</th>' : ''}<th class="n">${x.titulo}</th><th style="width:30%"></th></tr></thead>
-          <tbody>${anios.map(a => `<tr><td><b>${a.y}</b></td><td class="n">${a.meses}</td>${k !== 'consumo' ? `<td class="n">${num(a.mwh)}</td>` : ''}<td class="n"><b>${val(a.v)}</b></td><td><span class="mbar"><i style="width:${(a.v / maxA) * 100}%"></i></span></td></tr>`).join('')}
+          <tbody>${anios.map(a => `<tr><td><b>${a.y}</b></td><td class="n">${a.meses}</td>${k !== 'consumo' ? `<td class="n">${num(a.mwh)}</td>` : ''}<td class="n"><b>${val(a.v)}</b></td><td><span class="mbar"><i style="width:${ancho(a.v, maxA)}%"></i></span></td></tr>`).join('')}
             <tr class="total"><td><b>Total</b></td><td class="n"><b>${h.length}</b></td>${k !== 'consumo' ? `<td class="n"><b>${num(suma(h.map(r => r.mwh)))}</b></td>` : ''}<td class="n"><b>${val(total)}</b></td><td></td></tr></tbody>
         </table></div>
       </div></div></section>`;
     Graf.montar($('g-main'), { tipo: modo === '6m' ? 'barras' : 'area', datos: datosG, color: x.color, fmt: corto, fmtEje: eje, fmtTip: val, alto: 300 });
     document.querySelectorAll('[data-graf]').forEach(b => b.onclick = () => { st.graf = b.dataset.graf; vistaSub(c, k); });
-    $('ver-docs').onclick = () => abrirDocs(x.docs, c.docs[k]);
+    alAbrirDocs();
   }
 
   // Documentos en una ventana aparte, con tabla para ver y descargar
-  function abrirDocs(titulo, docs) {
+  function abrirDocs(c, titulo, docs) {
     $('dlg').classList.add('ancho');
     $('dlg-t').textContent = titulo;
-    $('dlg-p').textContent = `${docs.length} documentos, del más reciente al más antiguo.`;
+    $('dlg-p').textContent = docs.length ? `${docs.length} documentos, del más reciente al más antiguo.` : 'Aún no hay documentos publicados.';
     $('dlg-b').innerHTML = `<div class="scroll dlg-tabla"><table class="stack"><thead><tr><th>Documento</th><th>Periodo</th><th>Publicado</th><th></th></tr></thead><tbody>${docs.map((d, i) => `<tr><td>${pdf()}<b>${esc(d.nombre)}</b></td><td>${esc(d.periodo)}</td><td>${fecha(d.fecha)}</td><td class="acc"><button class="btn" data-dv="${i}">Ver</button><button class="btn pri" data-dd="${i}">Descargar</button></td></tr>`).join('')}</tbody></table></div><p class="nota" id="dlg-aviso" hidden>En el piloto los documentos son de ejemplo. Con SharePoint conectado, este botón abrirá o descargará el PDF original.</p>`;
-    $('dlg-b').querySelectorAll('[data-dv],[data-dd]').forEach(b => b.onclick = () => { $('dlg-aviso').hidden = false; });
+    $('dlg-b').querySelectorAll('[data-dv],[data-dd]').forEach(b => b.onclick = () => {
+      const bajar = b.dataset.dd !== undefined, url = F.urlDocumento(c.codigo, docs[+(bajar ? b.dataset.dd : b.dataset.dv)].id);
+      if (url) abrirArchivo(url, bajar); else $('dlg-aviso').hidden = false;
+    });
     if (!$('dlg').open) $('dlg').showModal();
   }
 
   /* ---------- Facturas ---------- */
   function vistaFacturas(c) {
+    const ult = c.facturas[0]; // vienen de la más nueva a la más antigua
+    const desde = ult ? `${+ult.emision.slice(0, 4) - 1}${ult.emision.slice(4)}` : '';
+    const ultimoAnio = c.facturas.filter(f => f.emision > desde);
     const lista = c.facturas.filter(f => st.estadoFac === 'Todas' || f.estado === st.estadoFac);
     $('app').innerHTML = hero({ migas: [...migaCli(c), ['Facturas', '']], volver: volverCli(c), titulo: 'Facturas', texto: 'Todas las facturas de tu empresa. Cada una se abre en PDF.' }) +
       cifras([
-        [`Facturado en ${F.periodo}`, mm(suma(c.facturas.map(f => f.total))), 'IVA incluido'],
-        ['Por pagar', c.porPagar ? clp(c.montoPorPagar) : '$0', c.porPagar ? `${c.porPagar} factura${c.porPagar > 1 ? 's' : ''}` : 'Estás al día'],
-        ['Última factura', clp(c.facturas[0].total), `Vence ${fecha(c.facturas[0].vence)}`]
+        [`Facturado en ${PERIODO}`, mm(suma(ultimoAnio.map(f => f.total))), 'IVA incluido'],
+        ...(c.conEstadoPago ? [['Por pagar', clp(c.montoPorPagar), c.porPagar ? `${c.porPagar} factura${c.porPagar > 1 ? 's' : ''}` : 'Estás al día']] : []),
+        ['Última factura', ult ? clp(ult.total) : '–', ult ? `Vence ${fecha(ult.vence)}` : 'Aún no hay facturas']
       ]) + `
       <section><div class="wrap"><div class="panel">
-        <div class="filtros"><div class="seg" role="group" aria-label="Estado">${['Todas', 'Por pagar', 'Pagada'].map(e => `<button data-est="${e}" class="${st.estadoFac === e ? 'on' : ''}">${e === 'Pagada' ? 'Pagadas' : e}</button>`).join('')}</div></div>
+        ${c.conEstadoPago ? `<div class="filtros"><div class="seg" role="group" aria-label="Estado">${['Todas', 'Por pagar', 'Pagada'].map(e => `<button data-est="${e}" class="${st.estadoFac === e ? 'on' : ''}">${e === 'Pagada' ? 'Pagadas' : e}</button>`).join('')}</div></div>` : ''}
         <div class="scroll"><table class="stack">
-          <thead><tr><th>Folio</th><th>Periodo</th><th>Emisión</th><th>Vencimiento</th><th class="n">Energía (MWh)</th><th class="n">Total</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>Folio</th><th>Periodo</th><th>Emisión</th><th>Vencimiento</th><th class="n">Energía (MWh)</th><th class="n">Total</th>${c.conEstadoPago ? '<th>Estado</th>' : ''}<th></th></tr></thead>
           <tbody>${lista.map(f => `<tr><td><b>${esc(f.folio)}</b></td><td>${esc(f.periodo)}</td><td>${fecha(f.emision)}</td><td>${fecha(f.vence)}</td><td class="n">${num(f.mwh)}</td><td class="n">${clp(f.total)}</td>
-            <td><span class="tag ${f.estado === 'Pagada' ? 'ok' : 'pend'}">${esc(f.estado)}</span></td><td><button class="btn" data-fac="${esc(f.folio)}" style="min-height:36px">PDF</button></td></tr>`).join('')}</tbody>
+            ${c.conEstadoPago ? `<td>${f.estado ? `<span class="tag ${f.estado === 'Pagada' ? 'ok' : 'pend'}">${esc(f.estado)}</span>` : ''}</td>` : ''}<td><button class="btn" data-fac="${esc(f.id)}" style="min-height:36px">PDF</button></td></tr>`).join('')}</tbody>
         </table></div>
-        ${lista.length ? '' : '<p class="vacio">No hay facturas con ese estado.</p>'}
-        <div class="pie"><span>${lista.length} facturas</span><span>Montos de ejemplo.</span></div>
+        ${lista.length ? '' : `<p class="vacio">${c.facturas.length ? 'No hay facturas con ese estado.' : 'Aún no hay facturas publicadas.'}</p>`}
+        <div class="pie"><span>${lista.length} facturas</span><span>${ficticio('Montos de ejemplo.')}</span></div>
       </div></div></section>`;
     document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { st.estadoFac = b.dataset.est; vistaFacturas(c); });
-    document.querySelectorAll('[data-fac]').forEach(b => b.onclick = () => abrir(`Factura folio ${b.dataset.fac}`));
+    document.querySelectorAll('[data-fac]').forEach(b => b.onclick = () => { const f = c.facturas.find(x => x.id === b.dataset.fac); verDoc(c, f.id, `Factura folio ${f.folio}`); });
   }
 
   /* ---------- Certificados I-REC (condicional) ---------- */
   function vistaIrec(c) {
     $('app').innerHTML = hero({ migas: [...migaCli(c), ['Certificados I-REC', '']], volver: volverCli(c), titulo: 'Certificados I-REC', texto: 'Cada certificado acredita 1 MWh de energía renovable entregada a tu empresa y redimido a su nombre.' }) +
       cifras([
-        ['Energía certificada', num(c.mwhIrec) + ' MWh', 'dic 2025 a sep 2026'],
+        ['Energía certificada', num(c.mwhIrec) + ' MWh', c.certIrec.length ? esc(`${c.certIrec.at(-1).periodo} a ${c.certIrec[0].periodo}`) : ''],
         ['Certificados emitidos', num(c.certIrec.length), 'uno por trimestre'],
-        ['Planta de origen', esc(c.certIrec[0].planta)]
+        ['Planta de origen', esc([...new Set(c.certIrec.map(x => x.planta))].join(', ') || '–')]
       ]) + `
       <section><div class="wrap"><div class="panel">
         <div class="scroll"><table class="stack">
           <thead><tr><th>Certificado</th><th>Periodo</th><th>Planta</th><th class="n">Energía (MWh)</th><th>Redención</th><th>Estado</th><th></th></tr></thead>
           <tbody>${c.certIrec.map((x, i) => `<tr><td><b>${esc(x.id)}</b></td><td>${esc(x.periodo)}</td><td>${esc(x.planta)}</td><td class="n">${num(x.mwh)}</td><td>${fecha(x.fecha)}</td><td><span class="tag ok">${esc(x.estado)}</span></td><td><button class="btn" data-irec="${i}" style="min-height:36px">PDF</button></td></tr>`).join('')}</tbody>
         </table></div>
-        <div class="pie"><span>${c.certIrec.length} certificados</span><span>Certificados de ejemplo.</span></div>
+        ${c.certIrec.length ? '' : '<p class="vacio">Aún no hay certificados publicados.</p>'}
+        <div class="pie"><span>${c.certIrec.length} certificados</span><span>${ficticio('Certificados de ejemplo.')}</span></div>
       </div></div></section>`;
-    document.querySelectorAll('[data-irec]').forEach(b => b.onclick = () => abrir(`Certificado ${c.certIrec[+b.dataset.irec].id}`));
+    document.querySelectorAll('[data-irec]').forEach(b => b.onclick = () => { const x = c.certIrec[+b.dataset.irec]; verDoc(c, x.id, `Certificado ${x.id}`); });
   }
 
-  function abrir(nombre) {
+  // Abre el archivo si Fuente entrega una dirección; en la demo no hay archivos y se muestra un aviso.
+  function abrirArchivo(url, bajar) {
+    const a = Object.assign(document.createElement('a'), { href: url + (bajar ? '?descargar=1' : ''), target: '_blank', rel: 'noopener' });
+    a.click();
+  }
+  function verDoc(c, id, titulo) {
+    const url = F.urlDocumento(c.codigo, id);
+    if (url) abrirArchivo(url); else abrir(titulo);
+  }
+  function abrir(nombre, texto = 'En el piloto los documentos son de ejemplo. Cuando se conecte SharePoint, este botón abrirá el PDF original desde la carpeta del cliente.') {
     $('dlg').classList.remove('ancho'); $('dlg-b').innerHTML = '';
     $('dlg-t').textContent = nombre;
-    $('dlg-p').textContent = 'En el piloto los documentos son de ejemplo. Cuando se conecte SharePoint, este botón abrirá el PDF original desde la carpeta del cliente.';
+    $('dlg-p').textContent = texto;
     $('dlg').showModal();
   }
   $('dlg-c').onclick = () => $('dlg').close();
 
-  function render() {
-    const h = location.hash.slice(1);
-    const m = h.match(/^(c-\d{3})(?:-(contratos|energia|facturas|irec))?(?:-(co2|consumo|ahorro))?$/);
+  /* ---------- Carga y navegación ---------- */
+  let turno = 0; // si el usuario cambia de pantalla mientras algo carga, se descarta la respuesta vieja
+  async function render() {
+    const t = ++turno, h = location.hash.slice(1);
+    const m = h.match(/^(c-\d+)(?:-(contratos|energia|facturas|irec))?(?:-(co2|consumo|ahorro))?$/);
     // Un cliente solo puede ver sus propias pantallas: cualquier otra dirección lo lleva a su inicio.
+    // Esto es comodidad de uso; quien protege los datos es el servidor, que no entrega fichas ajenas.
     if (!esAtlas() && (!m || m[1] !== rol())) { location.replace('#' + rol()); return; }
-    const c = m && F.cliente(m[1]);
-    if (!c) return vistaGlobal();
-    if (m[3] && m[2] === 'energia') vistaSub(c, m[3]);
-    else if (m[2] === 'contratos') vistaContratos(c);
-    else if (m[2] === 'energia') vistaEnergia(c);
-    else if (m[2] === 'facturas') vistaFacturas(c);
-    else if (m[2] === 'irec' && c.irec) vistaIrec(c);
-    else if (m[2] === 'irec') { location.replace('#' + c.codigo); return; }
-    else vistaCliente(c);
+    const espera = setTimeout(() => { if (t === turno) $('app').innerHTML = '<div class="wrap estado" role="status">Cargando…</div>'; }, 250);
+    try {
+      const c = m && await F.cliente(m[1]);
+      const todos = !c && esAtlas() ? await F.clientes() : null;
+      if (t !== turno) return;
+      clearTimeout(espera);
+      if (simulado() && c) { $('simula-txt').textContent = `Simulación: estás viendo el portal como lo ve ${c.nombre}.`; $('usr-correo').textContent = c.correo || ''; }
+      if (!c) { if (todos) return vistaGlobal(todos); throw Object.assign(new Error('Ficha no disponible'), { codigo: 404 }); }
+      if (m[3] && m[2] === 'energia') vistaSub(c, m[3]);
+      else if (m[2] === 'contratos') vistaContratos(c);
+      else if (m[2] === 'energia') vistaEnergia(c);
+      else if (m[2] === 'facturas') vistaFacturas(c);
+      else if (m[2] === 'irec' && c.irec) vistaIrec(c);
+      else if (m[2] === 'irec') { location.replace('#' + c.codigo); return; }
+      else vistaCliente(c);
+    } catch (e) {
+      clearTimeout(espera);
+      if (t !== turno) return;
+      if (e.codigo === 401) { sesion = null; mostrar(); err('Tu sesión terminó. Vuelve a ingresar.'); return; }
+      console.error(e);
+      $('app').innerHTML = `<div class="wrap estado" role="alert"><h2>No pudimos cargar tu información</h2><p>${e.codigo === 404 ? 'Tu portal todavía no está disponible. Contacta a tu ejecutivo de Atlas.' : 'Puede ser un problema momentáneo de conexión.'}</p><button class="btn pri" id="reintentar">Reintentar</button></div>`;
+      $('reintentar').onclick = render;
+    }
   }
 
-  /* ---------- Login del piloto ----------
-     Acepta cualquier correo válido + la clave de demo (ver acceso.js).
-     En producción esto lo reemplaza el login real (Microsoft / servidor), nunca el navegador. */
-  const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
   const portal = [$('app'), document.querySelector('header'), document.querySelector('footer')];
+  // Preferencias de esta pestaña (correo recordado y simulación). Nunca deciden permisos.
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } };
-  const sesion = () => !window.ACCESO_HUELLA || ss('acceso') === window.ACCESO_HUELLA;
 
   // Sin dirección (o sin sesión) se muestra el login.
   function mostrar() {
-    const enLogin = !sesion() || location.hash.slice(1) === '';
+    const enLogin = !sesion || location.hash.slice(1) === '';
     $('login').hidden = !enLogin;
     portal.forEach(e => e.hidden = enLogin);
-    if (enLogin) { $('correo').value ||= ss('correo') || ''; return; }
-    const sim = ss('simula') === '1' && !esAtlas();
-    $('simula').hidden = !sim;
-    if (sim) $('simula-txt').textContent = `Simulación: estás viendo el portal como lo ve ${F.cliente(rol())?.nombre || 'el cliente'}.`;
-    $('usr-correo').textContent = sim ? F.correoDe(rol()) : (ss('correo') || '');
+    $('simula').hidden = enLogin || !simulado();
+    if (enLogin) { turno++; $('correo').value ||= ss('correo') || ''; return; }
+    $('usr-correo').textContent = simulado() ? '' : sesion.correo;
     $('logo').setAttribute('href', esAtlas() ? '#clientes' : '#' + rol());
     render();
   }
 
+  /* ---------- Login ----------
+     La clave y el rol los revisa Fuente: en la demo es una cortina, con servidor es una verificación real. */
   const err = m => { $('login-error').textContent = m; $('login-error').hidden = !m; };
   $('ver-clave').onclick = () => { const c = $('clave'), v = c.type === 'password'; c.type = v ? 'text' : 'password'; $('ver-clave').textContent = v ? 'Ocultar' : 'Mostrar'; };
   $('olvide').onclick = () => { $('olvide-msg').hidden = false; };
@@ -335,19 +375,22 @@
     if (!clave) { err('Ingresa tu contraseña.'); $('clave').focus(); return; }
     const btn = e.submitter || document.querySelector('.lg-btn');
     btn.disabled = true; btn.textContent = 'Ingresando…';
-    const ok = await huella(clave.trim()) === window.ACCESO_HUELLA;
-    btn.disabled = false; btn.textContent = 'Ingresar';
-    if (!ok) { err('El correo o la contraseña no son correctos.'); $('clave').select(); return; }
-    err(''); $('clave').value = '';
-    // Piloto: correos @atlasren.com entran a la vista global; los de clientes, a su propio portal.
-    const cod = /@atlasren\.com$/i.test(correo) ? 'atlas' : F.buscarCuenta(correo);
-    if (!cod) { err('Este correo no tiene acceso al portal. Revisa que sea el registrado en tu contrato.'); $('correo').focus(); return; }
-    ss('acceso', window.ACCESO_HUELLA); ss('correo', correo); ss('rol', cod); ss('simula', null);
-    const destino = cod === 'atlas' ? 'clientes' : cod;
-    if (location.hash.slice(1) === destino) mostrar(); else location.hash = destino; // crea un paso en el historial: Volver regresa al login
+    try {
+      sesion = await F.entrar(correo, clave);
+      err(''); $('clave').value = ''; ss('correo', correo); ss('simula', null);
+      const destino = sesion.rol === 'atlas' ? 'clientes' : sesion.codigo;
+      if (location.hash.slice(1) === destino) mostrar(); else location.hash = destino; // crea un paso en el historial: Volver regresa al login
+    } catch (e) {
+      const MENSAJE = { 401: 'El correo o la contraseña no son correctos.', 403: 'Este correo no tiene acceso al portal. Revisa que sea el registrado en tu contrato.', 429: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' };
+      err(MENSAJE[e.codigo] || 'No pudimos conectarnos. Revisa tu conexión e intenta de nuevo.');
+      if (e.codigo === 403) $('correo').focus(); else $('clave').select();
+    } finally { btn.disabled = false; btn.textContent = 'Ingresar'; }
   });
-  $('cerrar-sesion').onclick = () => { ss('acceso', null); ss('rol', null); ss('simula', null); location.hash = ''; mostrar(); };
-  $('simula-salir').onclick = () => { const c = rol(); ss('rol', 'atlas'); ss('simula', null); if (location.hash === '#' + c) mostrar(); else location.hash = c; };
+  $('cerrar-sesion').onclick = async () => {
+    try { await F.salir(); } catch (e) { abrir('No pudimos cerrar la sesión', 'Revisa tu conexión e intenta de nuevo.'); return; }
+    sesion = null; ss('simula', null); location.hash = ''; $('app').innerHTML = ''; mostrar();
+  };
+  $('simula-salir').onclick = () => { const c = rol(); ss('simula', null); if (location.hash === '#' + c) mostrar(); else location.hash = c; };
 
   // Frase del login: una al azar cada vez que se abre la página
   const FRASES = [
@@ -361,11 +404,14 @@
   $('frase').textContent = FRASES[Math.floor(Math.random() * FRASES.length)];
 
   // Cuentas de prueba (solo piloto): llenan el correo del login.
-  $('demo-cuentas').innerHTML = [['atlas@atlasren.com', 'Equipo Atlas: vista global'], [F.correoDe('c-004'), `Cliente con I-REC: ${F.cliente('c-004').nombre}`], [F.correoDe('c-001'), `Cliente sin I-REC: ${F.cliente('c-001').nombre}`]]
-    .map(([co, d]) => `<button type="button" data-correo="${esc(co)}">${esc(co)}<small>${esc(d)}</small></button>`).join('');
-  document.querySelectorAll('[data-correo]').forEach(b => b.onclick = () => { $('correo').value = b.dataset.correo; $('clave').focus(); });
+  F.cuentasDemo().then(cuentas => {
+    document.querySelector('.lg-demo').hidden = !cuentas.length;
+    $('demo-cuentas').innerHTML = cuentas.map(([co, d]) => `<button type="button" data-correo="${esc(co)}">${esc(co)}<small>${esc(d)}</small></button>`).join('');
+    document.querySelectorAll('[data-correo]').forEach(b => b.onclick = () => { $('correo').value = b.dataset.correo; $('clave').focus(); });
+  }).catch(() => { document.querySelector('.lg-demo').hidden = true; });
 
   let ultimoHash = location.hash;
   addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.estadoFac = 'Todas'; scrollTo(0, 0); } mostrar(); });
-  mostrar();
+  // Al abrir la página: recupera la sesión, si existe, antes de mostrar nada.
+  F.sesion().then(s => { sesion = s; }).catch(() => { err('No pudimos conectarnos. Revisa tu conexión y recarga la página.'); }).then(mostrar);
 }
