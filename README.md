@@ -23,6 +23,7 @@ El sitio se publica con GitHub Pages desde la rama `main` (carpeta raíz). Cada 
 - `#c-001-contratos`: PPA y adendas.
 - `#c-001-energia` y sus carpetas `-co2`, `-consumo` y `-ahorro`.
 - `#c-001-facturas`: facturas con estado de pago.
+- `#c-001-irec`: certificados I-REC. Solo aparece si el cliente los pidió (campo `irec` en los datos).
 
 Cada pantalla tiene su botón "Volver" a la sección anterior, además de las migas de pan.
 
@@ -36,6 +37,7 @@ Clientes/
       Consumo de energia/
       Ahorro economico/
     Facturas/
+    Certificados I-REC/        solo si el cliente los pidió
 ```
 Las cifras mensuales (consumo, CO2, ahorro, facturas) pueden venir de un Excel maestro. Por decidir al ver el SharePoint real.
 

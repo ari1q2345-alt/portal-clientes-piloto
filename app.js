@@ -9,6 +9,7 @@
      #c-001-energia-consumo      Consumo de energía
      #c-001-energia-ahorro       Ahorro económico
      #c-001-facturas             Facturas
+     #c-001-irec                 Certificados I-REC (solo si el cliente los tiene)
 */
 {
   const F = window.Fuente;
@@ -27,6 +28,7 @@
     co2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12"/><path d="M12 12C12 7 8 4 3 4c0 5 4 8 9 8zM12 14c0-4 3-7 8-7 0 4-3 7-8 7z"/></svg>',
     consumo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="11" width="3" height="7"/><rect x="10.5" y="7" width="3" height="11"/><rect x="16" y="4" width="3" height="14"/></svg>',
     ahorro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>',
+    irec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M9 14.5 8 22l4-2 4 2-1-7.5"/><path d="m9.5 9 1.8 1.8L14.8 7.5"/></svg>',
     volver: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
   };
   const SUB = {
@@ -61,7 +63,7 @@
     const S = k => suma(todos.map(c => c[k]));
     $('app').innerHTML = hero({ titulo: 'Vista global de clientes', texto: `Resumen de ${todos.length} clientes en ${F.periodo}. Elige un cliente para ver su portal tal como lo ve él.` }) +
       cifras([
-        ['Clientes activos', num(todos.length), `${num(S('nPPA'))} PPA y ${num(S('nAdendas'))} adendas`],
+        ['Clientes activos', num(todos.length), `${num(S('nPPA'))} PPA · ${num(todos.filter(c => c.irec).length)} con I-REC`],
         ['Energía suministrada', num(S('mwh') / 1000) + ' GWh', F.periodo],
         ['CO2 evitado', num(S('tco2')) + ' t', F.periodo],
         ['Ahorro de los clientes', mm(S('ahorroTotal')), 'frente a tarifa de referencia'],
@@ -79,7 +81,7 @@
             <tbody>${lista.map(c => `<tr class="fila" data-ir="${esc(c.codigo)}">
               <td><a class="nom" href="#${esc(c.codigo)}">${esc(c.nombre)}</a><span class="rut">${esc(c.rut)}</span></td>
               <td>${esc(c.region)}</td><td class="n">${num(c.mwh)}</td><td class="n">${num(c.tco2)}</td><td class="n">${mm(c.ahorroTotal)}</td>
-              <td>${c.nPPA} PPA${c.nAdendas ? ` · ${c.nAdendas} adenda${c.nAdendas > 1 ? 's' : ''}` : ''}</td>
+              <td>${c.nPPA} PPA${c.nAdendas ? ` · ${c.nAdendas} adenda${c.nAdendas > 1 ? 's' : ''}` : ''}${c.irec ? ' <span class="tag ok">I-REC</span>' : ''}</td>
               <td>${c.porPagar ? `<span class="tag pend">${c.porPagar} por pagar</span>` : '<span class="tag ok">Al día</span>'}</td></tr>`).join('')}</tbody>
           </table></div>
           ${lista.length ? '' : '<p class="vacio">Ningún cliente coincide con la búsqueda.</p>'}
@@ -103,6 +105,8 @@
       { r: 'energia', t: 'Energía y Finanzas', p: 'CO2 evitado, consumo de energía y ahorro económico.', ico: ICO.energia, bg: '#fff3dc', col: '#b86e00', d: [`${num(c.mwh)} MWh`, `${mm(c.ahorroTotal)} ahorrados`] },
       { r: 'facturas', t: 'Facturas', p: 'Todas las facturas de tu empresa, con su estado de pago.', ico: ICO.facturas, bg: '#e6eef5', col: '#1d4f73', d: [`${c.facturas.length} facturas`, c.porPagar ? `${c.porPagar} por pagar` : 'Al día'] }
     ];
+    // Sección condicional: solo si el cliente pidió certificados I-REC
+    if (c.irec) tarjetas.push({ r: 'irec', t: 'Certificados I-REC', p: 'Certificados que respaldan el origen renovable de tu energía.', ico: ICO.irec, bg: '#e7f4ec', col: '#1f6b42', d: [`${c.certIrec.length} certificados`, `${num(c.mwhIrec)} MWh certificados`] });
     $('app').innerHTML = hero({ migas: migaCli(c), volver: ['todos los clientes', 'clientes'], titulo: esc(c.nombre), texto: `RUT ${esc(c.rut)} · ${esc(c.region)} · Ejecutivo comercial: ${esc(c.ejecutivo)}` }) +
       cifras([
         ['Energía suministrada', num(c.mwh) + ' MWh', F.periodo],
@@ -116,7 +120,7 @@
           <span class="ico" style="background:${x.bg};color:${x.col}">${x.ico}</span>
           <span><h3>${x.t}</h3><p>${x.p}</p></span>
           <span class="dato"><b>${x.d[0]}</b><span>${x.d[1]}</span></span>
-          <span class="ir">Abrir ${x.t.toLowerCase()} →</span></a>`).join('')}</div>
+          <span class="ir">Abrir ${({ contratos: 'contratos', energia: 'energía y finanzas', facturas: 'facturas', irec: 'certificados I-REC' })[x.r]} →</span></a>`).join('')}</div>
       </div></section>`;
   }
 
@@ -202,6 +206,24 @@
     document.querySelectorAll('[data-fac]').forEach(b => b.onclick = () => abrir(`Factura folio ${b.dataset.fac}`));
   }
 
+  /* ---------- Certificados I-REC (condicional) ---------- */
+  function vistaIrec(c) {
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Certificados I-REC', '']], volver: [c.nombre, c.codigo], titulo: 'Certificados I-REC', texto: 'Cada certificado acredita 1 MWh de energía renovable entregada a tu empresa y redimido a su nombre.' }) +
+      cifras([
+        ['Energía certificada', num(c.mwhIrec) + ' MWh', 'dic 2025 a sep 2026'],
+        ['Certificados emitidos', num(c.certIrec.length), 'uno por trimestre'],
+        ['Planta de origen', esc(c.certIrec[0].planta)]
+      ]) + `
+      <section><div class="wrap"><div class="panel">
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Certificado</th><th>Periodo</th><th>Planta</th><th class="n">Energía (MWh)</th><th>Redención</th><th>Estado</th><th></th></tr></thead>
+          <tbody>${c.certIrec.map((x, i) => `<tr><td><b>${esc(x.id)}</b></td><td>${esc(x.periodo)}</td><td>${esc(x.planta)}</td><td class="n">${num(x.mwh)}</td><td>${fecha(x.fecha)}</td><td><span class="tag ok">${esc(x.estado)}</span></td><td><button class="btn" data-irec="${i}" style="min-height:36px">PDF</button></td></tr>`).join('')}</tbody>
+        </table></div>
+        <div class="pie"><span>${c.certIrec.length} certificados</span><span>Certificados de ejemplo.</span></div>
+      </div></div></section>`;
+    document.querySelectorAll('[data-irec]').forEach(b => b.onclick = () => abrir(`Certificado ${c.certIrec[+b.dataset.irec].id}`));
+  }
+
   function abrir(nombre) {
     $('dlg-t').textContent = nombre;
     $('dlg-p').textContent = 'En el piloto los documentos son de ejemplo. Cuando se conecte SharePoint, este botón abrirá el PDF original desde la carpeta del cliente.';
@@ -211,13 +233,15 @@
 
   function render() {
     const h = location.hash.slice(1);
-    const m = h.match(/^(c-\d{3})(?:-(contratos|energia|facturas))?(?:-(co2|consumo|ahorro))?$/);
+    const m = h.match(/^(c-\d{3})(?:-(contratos|energia|facturas|irec))?(?:-(co2|consumo|ahorro))?$/);
     const c = m && F.cliente(m[1]);
     if (!c) return vistaGlobal();
     if (m[3] && m[2] === 'energia') vistaSub(c, m[3]);
     else if (m[2] === 'contratos') vistaContratos(c);
     else if (m[2] === 'energia') vistaEnergia(c);
     else if (m[2] === 'facturas') vistaFacturas(c);
+    else if (m[2] === 'irec' && c.irec) vistaIrec(c);
+    else if (m[2] === 'irec') { location.replace('#' + c.codigo); return; }
     else vistaCliente(c);
   }
 

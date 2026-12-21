@@ -12,6 +12,7 @@
             Consumo de energia/    reportes mensuales (PDF o Excel)
             Ahorro economico/      reportes de ahorro (PDF o Excel)
         Facturas/                  facturas (PDF)
+        Certificados I-REC/        solo si el cliente los pidió (PDF)
 
   La interfaz (app.js) solo usa:
     Fuente.clientes()          -> lista resumida de clientes
@@ -96,11 +97,19 @@
     const docsConsumo = meses.map((m, k) => ({ nombre: `Reporte de consumo ${periodo(k)}`, periodo: periodo(k), fecha: `2026-${dd(k + 1)}-10` })).reverse();
     const docsAhorro = ['T4 2025', 'T1 2026', 'T2 2026', 'T3 2026'].map((t, k) => ({ nombre: `Informe de ahorro ${t}`, periodo: t, fecha: ['2026-01-25', '2026-04-25', '2026-07-25', '2026-10-25'][k] })).reverse();
 
+    // Certificados I-REC: solo para clientes que los pidieron (condición ajustable)
+    const irec = rnd() < 0.4;
+    const trimestres = [['T4 2025', [0], '2026-01-30'], ['T1 2026', [1, 2, 3], '2026-04-30'], ['T2 2026', [4, 5, 6], '2026-07-30'], ['T3 2026', [7, 8, 9], '2026-10-30']];
+    const certIrec = irec ? trimestres.map(([t, ks, f], k) => ({
+      id: `IREC-${n3}-${2025 + (k > 0 ? 1 : 0)}-${k + 1}`, periodo: t, fecha: f,
+      mwh: Math.round(ks.reduce((a, x) => a + consumo[x], 0)), planta: contratos[0].planta, estado: 'Redimido'
+    })).reverse() : [];
+
     lista.push({
       codigo, nombre: `${nombre} ${pick(sociedad)}`,
       rut: `${entre(76, 99)}.${entre(100, 999)}.${entre(100, 999)}-${pick('0123456789K')}`,
       region: pick(regiones), ejecutivo: pick(ejecutivos), precio, tarifaRef,
-      contratos, consumo, co2, ahorro, facturas,
+      contratos, consumo, co2, ahorro, facturas, irec, certIrec,
       docs: { co2: docsCo2, consumo: docsConsumo, ahorro: docsAhorro }
     });
   }
@@ -110,6 +119,7 @@
     codigo: c.codigo, nombre: c.nombre, rut: c.rut, region: c.region, ejecutivo: c.ejecutivo,
     mwh: suma(c.consumo), tco2: suma(c.co2), ahorroTotal: suma(c.ahorro),
     nPPA: c.contratos.length, nAdendas: suma(c.contratos.map(p => p.adendas.length)),
+    irec: c.irec, mwhIrec: suma(c.certIrec.map(x => x.mwh)),
     porPagar: c.facturas.filter(f => f.estado !== 'Pagada').length,
     montoPorPagar: suma(c.facturas.filter(f => f.estado !== 'Pagada').map(f => f.total))
   });

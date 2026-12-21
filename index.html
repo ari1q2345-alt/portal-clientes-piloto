@@ -74,7 +74,7 @@ td .nom:hover{text-decoration:underline}
 .tag.ok{background:#e7f4ec;color:#1f6b42}.tag.pend{background:#fff1e0;color:#9a3d06}.tag.gris{background:var(--soft);color:var(--mut)}
 .pie{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
 /* Secciones del cliente */
-.secciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.secciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
 .sec{display:flex;flex-direction:column;gap:14px;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;transition:border-color .15s,box-shadow .15s}
 .sec:hover{border-color:#d6a64a;box-shadow:0 8px 24px rgba(29,35,42,.08)}
 .sec .ico{width:46px;height:46px;border-radius:6px;display:grid;place-items:center}
@@ -180,15 +180,15 @@ dialog::backdrop{background:#1d232a99}
       <button type="button" id="olvide" class="lg-link lg-center">¿Olvidaste tu contraseña?</button>
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
-      <p class="lg-note">Versión piloto 6 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 7 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
 <footer><div class="wrap">Atlas Renewable Energy · Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
-<script src="acceso.js?v=6"></script>
-<script src="datos.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="acceso.js?v=7"></script>
+<script src="datos.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
