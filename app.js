@@ -183,35 +183,46 @@
     else vistaLista();
   }
   let ultimoHash = location.hash;
-  addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.cat = 'Todos'; scrollTo(0, 0); } render(); });
+  addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.cat = 'Todos'; scrollTo(0, 0); } mostrar(); });
   addEventListener('claude:export', e => e.detail.setRows('#lista', F.clientes().map(c => ({ Cliente: c.nombre, RUT: c.rut, 'Región': c.region, MWh: c.mwh, 't CO2': c.co2, PPA: c.nContratos, Documentos: c.nDocs }))));
   // Login del piloto. Acepta cualquier correo válido + la clave de demo (ver acceso.js).
   // En producción esto lo reemplaza el login real (Microsoft / servidor), nunca el navegador.
   const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
   const portal = ['banner', 'app'].map($).concat([document.querySelector('header'), document.querySelector('footer')]);
-  const abrirPortal = () => { $('login').hidden = true; portal.forEach(e => e.hidden = false); render(); };
-  let dentro = false;
-  try { dentro = sessionStorage.getItem('acceso') === window.ACCESO_HUELLA; } catch (e) {}
-  if (!window.ACCESO_HUELLA || dentro) abrirPortal();
-  else {
-    portal.forEach(e => e.hidden = true);
-    $('login').hidden = false;
-    const err = m => { $('login-error').textContent = m; $('login-error').hidden = !m; };
-    $('ver-clave').onclick = () => { const c = $('clave'), v = c.type === 'password'; c.type = v ? 'text' : 'password'; $('ver-clave').textContent = v ? 'Ocultar' : 'Mostrar'; };
-    $('olvide').onclick = () => { $('olvide-msg').hidden = false; };
-    $('f-login').addEventListener('submit', async e => {
-      e.preventDefault();
-      const correo = $('correo').value.trim(), clave = $('clave').value;
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { err('Ingresa un correo válido.'); $('correo').focus(); return; }
-      if (!clave) { err('Ingresa tu contraseña.'); $('clave').focus(); return; }
-      const btn = e.submitter || document.querySelector('.lg-btn');
-      btn.disabled = true; btn.textContent = 'Ingresando…';
-      const ok = await huella(clave.trim()) === window.ACCESO_HUELLA;
-      btn.disabled = false; btn.textContent = 'Ingresar';
-      if (!ok) { err('El correo o la contraseña no son correctos.'); $('clave').select(); return; }
-      err('');
-      try { sessionStorage.setItem('acceso', window.ACCESO_HUELLA); } catch (x) {}
-      abrirPortal();
-    });
+  const sesion = () => { if (!window.ACCESO_HUELLA) return true; try { return sessionStorage.getItem('acceso') === window.ACCESO_HUELLA; } catch (e) { return false; } };
+
+  // Cada pantalla tiene su propia dirección (#clientes, #c-001...), así el botón Volver del navegador
+  // va paso a paso. Sin dirección (o sin sesión) se muestra el login.
+  function mostrar() {
+    const enLogin = !sesion() || location.hash.slice(1) === '';
+    $('login').hidden = !enLogin;
+    portal.forEach(e => e.hidden = enLogin);
+    if (enLogin) { try { $('correo').value ||= sessionStorage.getItem('correo') || ''; } catch (e) {} }
+    else render();
   }
+
+  const err = m => { $('login-error').textContent = m; $('login-error').hidden = !m; };
+  $('ver-clave').onclick = () => { const c = $('clave'), v = c.type === 'password'; c.type = v ? 'text' : 'password'; $('ver-clave').textContent = v ? 'Ocultar' : 'Mostrar'; };
+  $('olvide').onclick = () => { $('olvide-msg').hidden = false; };
+  $('f-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const correo = $('correo').value.trim(), clave = $('clave').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { err('Ingresa un correo válido.'); $('correo').focus(); return; }
+    if (!clave) { err('Ingresa tu contraseña.'); $('clave').focus(); return; }
+    const btn = e.submitter || document.querySelector('.lg-btn');
+    btn.disabled = true; btn.textContent = 'Ingresando…';
+    const ok = await huella(clave.trim()) === window.ACCESO_HUELLA;
+    btn.disabled = false; btn.textContent = 'Ingresar';
+    if (!ok) { err('El correo o la contraseña no son correctos.'); $('clave').select(); return; }
+    err(''); $('clave').value = '';
+    try { sessionStorage.setItem('acceso', window.ACCESO_HUELLA); sessionStorage.setItem('correo', correo); } catch (x) {}
+    location.hash = 'clientes'; // crea un paso en el historial: Volver regresa al login
+  });
+  $('cerrar-sesion').onclick = () => {
+    try { sessionStorage.removeItem('acceso'); } catch (x) {}
+    st.vistaCliente = false; try { sessionStorage.removeItem('vistaCliente'); } catch (x) {}
+    location.hash = '';
+    mostrar();
+  };
+  mostrar();
 }
