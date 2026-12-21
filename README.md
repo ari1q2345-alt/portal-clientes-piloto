@@ -17,25 +17,30 @@ El sitio se publica con GitHub Pages desde la rama `main` (carpeta raíz). Cada 
 
 **Solo datos ficticios.** No subir contratos, consumos ni datos reales de clientes a este repositorio ni a GitHub Pages. Los datos reales quedan para la versión que apruebe TI (Azure + SharePoint de Atlas).
 
-## Contrato de datos (lo que la interfaz espera)
-- `Fuente.clientes()` → `[{codigo, nombre, rut, region, mwh, co2, nDocs, nContratos}]`
-- `Fuente.cliente(codigo)` → lo anterior + `contratos[]`, `energia[12]` (MWh por mes), `co2Mes[12]`, `documentos[]`
-  - contrato: `{id, planta, inicio, termino, plazo, mwhAnio, tipo, estado}`
-  - documento: `{cat: 'PPA'|'Energía'|'CO2', nombre, periodo, fecha}`
-- `Fuente.urlDocumento(doc)` → enlace al archivo en SharePoint (hoy `null`).
+## Pantallas (cada una con su dirección)
+- `#clientes`: vista global con todos los clientes y su resumen.
+- `#c-001`: inicio del cliente con sus secciones.
+- `#c-001-contratos`: PPA y adendas.
+- `#c-001-energia` y sus carpetas `-co2`, `-consumo` y `-ahorro`.
+- `#c-001-facturas`: facturas con estado de pago.
+
+Cada pantalla tiene su botón "Volver" a la sección anterior, además de las migas de pan.
 
 ## Estructura de SharePoint propuesta
 ```
 Clientes/
   c-001_Nombre del cliente/
-    PPA/        contratos y anexos
-    CO2/        certificados de CO2 evitado
-    Energia/    reportes mensuales
+    Contratos/                 PPA y adendas
+    Energia y Finanzas/
+      CO2 evitado/
+      Consumo de energia/
+      Ahorro economico/
+    Facturas/
 ```
-Las cifras mensuales pueden venir de un Excel maestro (una fila por cliente y mes) en vez de leerlas de cada carpeta. Por decidir al ver el SharePoint real.
+Las cifras mensuales (consumo, CO2, ahorro, facturas) pueden venir de un Excel maestro. Por decidir al ver el SharePoint real.
 
 ## Pendiente para pasar a producción
 1. Ver el SharePoint real y ajustar `datos.js` (Microsoft Graph o un script que exporte a JSON).
 2. Login de clientes y regla "cada cuenta ve un solo código de cliente", aplicada en el servidor, no en el navegador.
-3. Factor de CO2 oficial (hoy 0,35 t/MWh de ejemplo).
+3. Factor de CO2 oficial (hoy 0,35 t/MWh de ejemplo) y método oficial para calcular el ahorro (hoy: precio PPA frente a una tarifa de referencia de ejemplo).
 4. Logo, colores y textos definitivos de Atlas.

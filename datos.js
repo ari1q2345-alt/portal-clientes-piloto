@@ -2,19 +2,21 @@
   Capa de datos del portal de clientes (piloto).
 
   HOY: genera 150 clientes FICTICIOS de forma determinista (siempre los mismos).
-  MAÑANA: reemplazar solo las funciones de `Fuente` para leer desde SharePoint
-  (Microsoft Graph) con la estructura de carpetas:
+  MAÑANA: reemplazar solo este archivo para leer desde SharePoint (Microsoft Graph),
+  con una carpeta por cliente:
 
     /Clientes/{codigo}_{nombre}/
-        PPA/            contratos y anexos (PDF)
-        CO2/            certificados de CO2 evitado / I-REC
-        Energia/        reportes mensuales de energía (PDF o Excel)
-        datos.json      ficha del cliente + series mensuales (opcional, ver README)
+        Contratos/                 PPA y adendas (PDF)
+        Energia y Finanzas/
+            CO2 evitado/           certificados (PDF)
+            Consumo de energia/    reportes mensuales (PDF o Excel)
+            Ahorro economico/      reportes de ahorro (PDF o Excel)
+        Facturas/                  facturas (PDF)
 
   La interfaz (app.js) solo usa:
-    Fuente.clientes()            -> lista resumida de clientes
-    Fuente.cliente(codigo)       -> ficha completa de un cliente
-    Fuente.urlDocumento(doc)     -> enlace al archivo (en SharePoint)
+    Fuente.clientes()          -> lista resumida de clientes
+    Fuente.cliente(codigo)     -> ficha completa de un cliente
+    Fuente.urlDocumento(doc)   -> enlace al archivo (en SharePoint); hoy null
 */
 {
   // Generador pseudoaleatorio con semilla, para que los datos de ejemplo no cambien.
@@ -22,6 +24,7 @@
   const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
   const pick = a => a[Math.floor(rnd() * a.length)];
   const entre = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const dd = n => String(n).padStart(2, '0');
 
   const prefijos = ['Agrícola', 'Minera', 'Viña', 'Frutícola', 'Inmobiliaria', 'Hospital', 'Retail', 'Logística', 'Pesquera', 'Industrial', 'Clínica', 'Supermercados', 'Packing', 'Cementos', 'Universidad'];
   const nombres = ['Cerro Alto', 'Río Claro', 'Los Quillayes', 'Pampa Sur', 'Valle Hondo', 'Puerto Lindo', 'Altamira', 'Las Brisas', 'Monte Verde', 'El Roble', 'Tres Lagunas', 'Piedra Azul', 'San Ignacio', 'Costa Austral', 'La Estancia', 'Bosque Nativo', 'Mirador', 'Cumbres', 'Aguas Claras', 'Los Aromos'];
@@ -29,12 +32,16 @@
   const regiones = ['Antofagasta', 'Atacama', 'Coquimbo', 'Valparaíso', 'Metropolitana', "O'Higgins", 'Maule', 'Ñuble', 'Biobío', 'Los Lagos'];
   const plantas = ['Parque Solar Desierto', 'Parque Solar Llano', 'Parque Eólico Costa', 'Solar + BESS Norte', 'Parque Solar Quebrada'];
   const ejecutivos = ['Ejecutivo A', 'Ejecutiva B', 'Ejecutivo C', 'Ejecutiva D'];
+  const motivosAdenda = ['Ajuste de volumen contratado', 'Cambio de punto de suministro', 'Actualización de fórmula de indexación', 'Extensión de plazo', 'Incorporación de nueva instalación'];
+
   // Últimos 12 meses cerrados: dic 2025 a nov 2026
   const meses = ['dic', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov'];
-  const periodo = k => `${meses[k]} ${k === 0 ? 2025 : 2026}`;
+  const anioMes = k => (k === 0 ? [2025, 12] : [2026, k]);
+  const periodo = k => `${meses[k]} ${anioMes(k)[0]}`;
 
-  // Factor de emisión DE EJEMPLO (tCO2/MWh). Reemplazar por el oficial que use Atlas.
-  const FACTOR_CO2 = 0.35;
+  // Valores DE EJEMPLO. Reemplazar por los oficiales de Atlas.
+  const FACTOR_CO2 = 0.35; // tCO2 por MWh
+  const IVA = 0.19;
 
   const lista = [];
   const usados = new Set();
@@ -42,67 +49,80 @@
     let nombre;
     do nombre = `${pick(prefijos)} ${pick(nombres)}`; while (usados.has(nombre));
     usados.add(nombre);
-    const codigo = 'c-' + String(i).padStart(3, '0');
-    const nContratos = rnd() < 0.8 ? 1 : 2;
+    const n3 = dd(i).padStart(3, '0');
+    const codigo = 'c-' + n3;
     const base = entre(80, 2400); // MWh/mes aprox
-    // 12 meses (dic 2025 a nov 2026), con estacionalidad solar suave
-    const energia = meses.map((m, k) => {
-      const est = 1 + 0.18 * Math.cos(((k - 0) / 12) * 2 * Math.PI - 0.5);
-      return Math.round(base * est * (0.92 + rnd() * 0.16));
-    });
-    const contratos = Array.from({ length: nContratos }, (_, j) => {
-      const inicio = entre(2019, 2025);
-      const plazo = pick([5, 8, 10, 12, 15]);
-      return {
-        id: `PPA-${String(i).padStart(3, '0')}-${j + 1}`,
-        planta: pick(plantas),
-        inicio: `${inicio}-${String(entre(1, 12)).padStart(2, '0')}-01`,
-        termino: `${inicio + plazo}-12-31`,
-        plazo,
-        mwhAnio: Math.round((base * 12) / nContratos / 10) * 10,
-        tipo: pick(['Precio fijo', 'Precio indexado', 'Precio fijo con tramo']),
-        estado: 'Vigente'
+    const precio = entre(78, 98) * 1000; // CLP/MWh del PPA (ejemplo)
+    const tarifaRef = Math.round((precio * (1.12 + rnd() * 0.18)) / 1000) * 1000; // CLP/MWh tarifa de referencia sin PPA (ejemplo)
+
+    const consumo = meses.map((m, k) => Math.round(base * (1 + 0.15 * Math.cos((k / 12) * 2 * Math.PI - 0.5)) * (0.92 + rnd() * 0.16)));
+    const co2 = consumo.map(v => Math.round(v * FACTOR_CO2));
+    const ahorro = consumo.map(v => Math.round((v * (tarifaRef - precio)) / 1000) * 1000);
+
+    // Contratos: 1 o 2 PPA, cada uno con 0 a 2 adendas
+    const contratos = [];
+    const nPPA = rnd() < 0.8 ? 1 : 2;
+    for (let j = 1; j <= nPPA; j++) {
+      const ini = entre(2019, 2024), mi = entre(1, 12), plazo = pick([5, 8, 10, 12, 15]);
+      const ppa = {
+        id: `PPA-${n3}-${j}`, tipo: 'PPA', planta: pick(plantas),
+        firma: `${ini}-${dd(mi)}-${dd(entre(1, 28))}`, inicio: `${ini}-${dd(mi)}-01`, termino: `${ini + plazo}-12-31`, plazo,
+        mwhAnio: Math.round((base * 12) / nPPA / 10) * 10, modalidad: pick(['Precio fijo', 'Precio indexado', 'Precio fijo con tramo']),
+        estado: 'Vigente', adendas: []
       };
-    });
-    const docs = [];
-    contratos.forEach(c => {
-      docs.push({ cat: 'PPA', nombre: `Contrato ${c.id}.pdf`, periodo: c.inicio.slice(0, 4), fecha: c.inicio });
-      if (rnd() < 0.5) docs.push({ cat: 'PPA', nombre: `Anexo 1 ${c.id}.pdf`, periodo: String(+c.inicio.slice(0, 4) + 1), fecha: `${+c.inicio.slice(0, 4) + 1}-06-15` });
-    });
-    for (let k = 11; k >= 0; k--) {
-      docs.push({ cat: 'Energía', nombre: `Reporte energía ${periodo(k)}.pdf`, periodo: periodo(k), fecha: `2026-${String(k + 1).padStart(2, '0')}-10` });
+      const nAd = entre(0, 2);
+      for (let k = 1; k <= nAd; k++) {
+        const y = Math.min(2026, ini + k * entre(1, 2));
+        ppa.adendas.push({ id: `${ppa.id}-A${k}`, tipo: 'Adenda', numero: k, motivo: pick(motivosAdenda), firma: `${y}-${dd(entre(1, 11))}-${dd(entre(1, 28))}` });
+      }
+      contratos.push(ppa);
     }
-    ['T4 2025', 'T1 2026', 'T2 2026', 'T3 2026'].forEach((t, k) => {
-      docs.push({ cat: 'CO2', nombre: `Certificado CO2 evitado ${t}.pdf`, periodo: t, fecha: ['2026-01-20', '2026-04-20', '2026-07-20', '2026-10-20'][k] });
-    });
+
+    const alDia = rnd() > 0.35;
+    // Facturas mensuales: se emiten el día 5 del mes siguiente, vencen a 30 días
+    const facturas = consumo.map((v, k) => {
+      const [y, m] = anioMes(k);
+      const em = m === 12 ? [y + 1, 1] : [y, m + 1];
+      const neto = Math.round((v * precio) / 1000) * 1000;
+      return {
+        folio: String(100000 + i * 100 + k), periodo: periodo(k), mwh: v,
+        emision: `${em[0]}-${dd(em[1])}-05`, vence: `${em[1] === 12 ? em[0] + 1 : em[0]}-${dd(em[1] === 12 ? 1 : em[1] + 1)}-04`,
+        neto, total: Math.round(neto * (1 + IVA)), estado: k === 11 && alDia === false ? 'Por pagar' : 'Pagada'
+      };
+    }).reverse();
+
+    // Documentos de Energía y Finanzas
+    const docsCo2 = ['T4 2025', 'T1 2026', 'T2 2026', 'T3 2026'].map((t, k) => ({ nombre: `Certificado CO2 evitado ${t}`, periodo: t, fecha: ['2026-01-20', '2026-04-20', '2026-07-20', '2026-10-20'][k] })).reverse();
+    const docsConsumo = meses.map((m, k) => ({ nombre: `Reporte de consumo ${periodo(k)}`, periodo: periodo(k), fecha: `2026-${dd(k + 1)}-10` })).reverse();
+    const docsAhorro = ['T4 2025', 'T1 2026', 'T2 2026', 'T3 2026'].map((t, k) => ({ nombre: `Informe de ahorro ${t}`, periodo: t, fecha: ['2026-01-25', '2026-04-25', '2026-07-25', '2026-10-25'][k] })).reverse();
+
     lista.push({
-      codigo,
-      nombre: `${nombre} ${pick(sociedad)}`,
+      codigo, nombre: `${nombre} ${pick(sociedad)}`,
       rut: `${entre(76, 99)}.${entre(100, 999)}.${entre(100, 999)}-${pick('0123456789K')}`,
-      region: pick(regiones),
-      ejecutivo: pick(ejecutivos),
-      contratos,
-      energia, // MWh por mes, dic 2025..nov 2026
-      documentos: docs.sort((a, b) => b.fecha.localeCompare(a.fecha))
+      region: pick(regiones), ejecutivo: pick(ejecutivos), precio, tarifaRef,
+      contratos, consumo, co2, ahorro, facturas,
+      docs: { co2: docsCo2, consumo: docsConsumo, ahorro: docsAhorro }
     });
   }
 
-  const resumen = c => {
-    const mwh = c.energia.reduce((a, b) => a + b, 0);
-    return { codigo: c.codigo, nombre: c.nombre, rut: c.rut, region: c.region, mwh, co2: Math.round(mwh * FACTOR_CO2), nDocs: c.documentos.length, nContratos: c.contratos.length };
-  };
+  const suma = a => a.reduce((x, y) => x + y, 0);
+  const resumen = c => ({
+    codigo: c.codigo, nombre: c.nombre, rut: c.rut, region: c.region, ejecutivo: c.ejecutivo,
+    mwh: suma(c.consumo), tco2: suma(c.co2), ahorroTotal: suma(c.ahorro),
+    nPPA: c.contratos.length, nAdendas: suma(c.contratos.map(p => p.adendas.length)),
+    porPagar: c.facturas.filter(f => f.estado !== 'Pagada').length,
+    montoPorPagar: suma(c.facturas.filter(f => f.estado !== 'Pagada').map(f => f.total))
+  });
 
   window.Fuente = {
     FACTOR_CO2,
     meses,
     periodo: 'los últimos 12 meses',
-    origen: 'Datos ficticios generados en el navegador',
     clientes: () => lista.map(resumen),
     cliente: codigo => {
       const c = lista.find(x => x.codigo === codigo);
-      return c ? { ...c, ...resumen(c), co2Mes: c.energia.map(m => Math.round(m * FACTOR_CO2)) } : null;
+      return c ? { ...c, ...resumen(c) } : null;
     },
-    // En producción: webUrl del archivo en SharePoint (Graph: /drives/{id}/items/{id}).
     urlDocumento: () => null
   };
 }

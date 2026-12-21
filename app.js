@@ -1,204 +1,242 @@
-/* Interfaz del portal. Solo lee datos a través de window.Fuente (datos.js). */
+/* Interfaz del portal. Solo lee datos a través de window.Fuente (datos.js).
+
+   Direcciones (cada pantalla tiene la suya, así funcionan Volver del navegador y el botón Volver propio):
+     #clientes                   vista global con todos los clientes
+     #c-001                      inicio del cliente (sus 3 secciones)
+     #c-001-contratos            PPA y adendas
+     #c-001-energia              Energía y Finanzas (3 subcarpetas)
+     #c-001-energia-co2          CO2 evitado
+     #c-001-energia-consumo      Consumo de energía
+     #c-001-energia-ahorro       Ahorro económico
+     #c-001-facturas             Facturas
+*/
 {
   const F = window.Fuente;
   const $ = id => document.getElementById(id);
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Math.round(n).toLocaleString('es-CL');
+  const clp = n => '$' + Math.round(n).toLocaleString('es-CL');
+  const mm = n => '$' + (n / 1e6).toLocaleString('es-CL', { maximumFractionDigits: n >= 1e9 ? 0 : 1 }) + ' MM';
   const fecha = f => { const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }); };
-  const CAT = {
-    PPA: { color: 'var(--ppa)', ink: 'var(--ppa-ink)', titulo: 'Contratos PPA' },
-    'Energía': { color: 'var(--en)', ink: 'var(--en-ink)', titulo: 'Reportes de energía' },
-    CO2: { color: 'var(--co2)', ink: 'var(--co2-ink)', titulo: 'Certificados de CO2 evitado' }
+  const st = { q: '', region: '', orden: 'nombre', estadoFac: 'Todas' };
+
+  const ICO = {
+    contratos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+    energia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    facturas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+    co2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12"/><path d="M12 12C12 7 8 4 3 4c0 5 4 8 9 8zM12 14c0-4 3-7 8-7 0 4-3 7-8 7z"/></svg>',
+    consumo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="11" width="3" height="7"/><rect x="10.5" y="7" width="3" height="11"/><rect x="16" y="4" width="3" height="14"/></svg>',
+    ahorro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>',
+    volver: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
+  };
+  const SUB = {
+    co2: { titulo: 'CO2 evitado', color: 'var(--co2)', fondo: '#e7f4ec', serie: 'co2', unidad: 't CO2', texto: 'Toneladas de CO2 que tu empresa dejó de emitir al usar energía renovable.', docs: 'Certificados' },
+    consumo: { titulo: 'Consumo de energía', color: 'var(--en)', fondo: '#fff3dc', serie: 'consumo', unidad: 'MWh', texto: 'Energía renovable suministrada a tu empresa, mes a mes.', docs: 'Reportes mensuales' },
+    ahorro: { titulo: 'Ahorro económico', color: 'var(--ah)', fondo: '#e6eef5', serie: 'ahorro', unidad: 'CLP', texto: 'Lo que tu empresa ahorró con su contrato, comparado con la tarifa de referencia.', docs: 'Informes de ahorro' }
+  };
+  const suma = a => a.reduce((x, y) => x + y, 0);
+  const pdf = () => '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1h16l9 9v24a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="#cfd3d8" stroke-width="1.4"/><path d="M19 1v9h9" fill="none" stroke="#cfd3d8" stroke-width="1.4"/><rect x="0" y="20" width="22" height="10" rx="1.5" fill="#d0461a"/><text x="11" y="27.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">PDF</text></svg>';
+  const docsHTML = lista => lista.length ? `<div class="docs">${lista.map((d, i) => `<button class="doc" data-doc="${i}">${pdf()}<span><b>${esc(d.nombre)}</b><span>${esc(d.periodo)} · publicado ${fecha(d.fecha)}</span></span><span class="ver">Ver</span></button>`).join('')}</div>` : '<p class="vacio">No hay documentos.</p>';
+  const barras = (serie, color, fmt) => {
+    const max = Math.max(...serie);
+    return `<div class="bars">${serie.map((v, k) => `<div class="bar" title="${F.meses[k]}: ${fmt(v)}"><small>${fmt(v)}</small><i style="height:${(v / max) * 80}%;background:${color}"></i><em>${F.meses[k]}</em></div>`).join('')}</div>`;
   };
 
-  // Estado de la página (no se guarda: es un piloto)
-  const st = { q: '', region: '', vistaCliente: false, cat: 'Todos', serie: 'en' };
-  try { st.vistaCliente = sessionStorage.getItem('vistaCliente') === '1'; } catch (e) {}
+  // Cabecera con la marca: migas, botón Volver propio, título
+  function hero({ migas = [], volver, titulo, texto = '' }) {
+    const m = migas.length ? `<nav class="miga" aria-label="Ruta">${migas.map((x, i) => i < migas.length - 1 ? `<a href="#${x[1]}">${esc(x[0])}</a><i>/</i>` : `<span>${esc(x[0])}</span>`).join('')}</nav>` : '';
+    const v = volver ? `<div class="acciones"><a class="btn volver" href="#${volver[1]}">${ICO.volver}Volver a ${esc(volver[0])}</a></div>` : '';
+    return `<div class="hero"><div class="wrap">${v}${m}<h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div></div>`;
+  }
+  const cifras = arr => `<div class="wrap"><div class="cifras">${arr.map(c => `<div class="cifra"><span>${c[0]}</span><b>${c[1]}</b>${c[2] ? `<small>${c[2]}</small>` : ''}</div>`).join('')}</div></div>`;
 
-  const icono = cat => `<svg viewBox="0 0 36 44" aria-hidden="true"><path d="M3 2h20l10 10v29a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z" fill="var(--soft)" stroke="var(--line)" stroke-width="1.5"/><path d="M23 2v10h10" fill="none" stroke="var(--line)" stroke-width="1.5"/><rect x="2" y="26" width="26" height="11" rx="2" fill="${CAT[cat].color}"/><text x="15" y="34.5" font-size="8" font-weight="800" text-anchor="middle" fill="${cat === 'Energía' ? '#111418' : '#fff'}" font-family="Figtree,sans-serif">PDF</text></svg>`;
-
-  /* ---------- Vista interna: todos los clientes ---------- */
-  function vistaLista() {
+  /* ---------- Vista global: todos los clientes ---------- */
+  function vistaGlobal() {
     const todos = F.clientes();
     const regiones = [...new Set(todos.map(c => c.region))].sort();
     const q = st.q.toLowerCase();
-    const lista = todos.filter(c => (!q || c.nombre.toLowerCase().includes(q) || c.rut.includes(q)) && (!st.region || c.region === st.region));
-    const sum = k => lista.reduce((a, c) => a + c[k], 0);
-    $('nav').innerHTML = `<a class="btn on" href="#clientes">Clientes</a><a class="btn" href="#como-funciona">Cómo funciona</a>`;
-    $('app').innerHTML = `
-    <section class="band"><div class="wrap">
-      <span class="pill">Vista interna Atlas</span>
-      <h1 style="margin-top:12px">${num(todos.length)} clientes, cada uno con su página</h1>
-      <p class="mut">Busca un cliente para ver su página tal como la verá él: su energía, su CO2 evitado, sus contratos PPA y sus documentos.</p>
-      <div class="search">
-        <input id="q" type="search" placeholder="Buscar por nombre o RUT" value="${esc(st.q)}" aria-label="Buscar cliente">
-        <select id="region" aria-label="Filtrar por región"><option value="">Todas las regiones</option>${regiones.map(r => `<option ${r === st.region ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
-      </div>
-      <div class="totales">
-        <div class="tot"><b>${num(lista.length)}</b><span class="mut">clientes mostrados</span></div>
-        <div class="tot"><b style="color:var(--en-ink)">${num(sum('mwh') / 1000)} GWh</b><span class="mut">energía en ${F.periodo}</span></div>
-        <div class="tot"><b style="color:var(--co2-ink)">${num(sum('co2'))} t</b><span class="mut">CO2 evitado en ${F.periodo}</span></div>
-        <div class="tot"><b style="color:var(--ppa-ink)">${num(sum('nDocs'))}</b><span class="mut">documentos publicados</span></div>
-      </div>
-    </div></section>
-    <section class="band" style="padding-top:0"><div class="wrap">
-      <div class="grid" id="lista">${lista.map(c => `
-        <a class="card" href="#${esc(c.codigo)}">
-          <h3>${esc(c.nombre)}</h3><span class="small">${esc(c.rut)} · ${esc(c.region)}</span>
-          <div class="mini">
-            <span><b>${num(c.mwh)}</b><i class="dot" style="background:var(--en)"></i>MWh</span>
-            <span><b>${num(c.co2)}</b><i class="dot" style="background:var(--co2)"></i>t CO2</span>
-            <span><b>${c.nContratos}</b><i class="dot" style="background:var(--ppa)"></i>PPA</span>
+    let lista = todos.filter(c => (!q || c.nombre.toLowerCase().includes(q) || c.rut.toLowerCase().includes(q)) && (!st.region || c.region === st.region));
+    const ord = { nombre: (a, b) => a.nombre.localeCompare(b.nombre), mwh: (a, b) => b.mwh - a.mwh, ahorro: (a, b) => b.ahorroTotal - a.ahorroTotal, pend: (a, b) => b.montoPorPagar - a.montoPorPagar }[st.orden];
+    lista = lista.sort(ord);
+    const S = k => suma(todos.map(c => c[k]));
+    $('app').innerHTML = hero({ titulo: 'Vista global de clientes', texto: `Resumen de ${todos.length} clientes en ${F.periodo}. Elige un cliente para ver su portal tal como lo ve él.` }) +
+      cifras([
+        ['Clientes activos', num(todos.length), `${num(S('nPPA'))} PPA y ${num(S('nAdendas'))} adendas`],
+        ['Energía suministrada', num(S('mwh') / 1000) + ' GWh', F.periodo],
+        ['CO2 evitado', num(S('tco2')) + ' t', F.periodo],
+        ['Ahorro de los clientes', mm(S('ahorroTotal')), 'frente a tarifa de referencia'],
+        ['Facturas por pagar', num(S('porPagar')), mm(S('montoPorPagar')) + ' en total']
+      ]) + `
+      <section><div class="wrap">
+        <div class="panel">
+          <div class="filtros">
+            <input id="q" type="search" placeholder="Buscar por nombre o RUT" value="${esc(st.q)}" aria-label="Buscar cliente">
+            <select id="region" aria-label="Región"><option value="">Todas las regiones</option>${regiones.map(r => `<option ${r === st.region ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
+            <select id="orden" aria-label="Ordenar">${[['nombre', 'Ordenar por nombre'], ['mwh', 'Mayor energía'], ['ahorro', 'Mayor ahorro'], ['pend', 'Mayor monto por pagar']].map(o => `<option value="${o[0]}" ${o[0] === st.orden ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
           </div>
-        </a>`).join('') || '<p class="mut">Ningún cliente coincide con la búsqueda.</p>'}</div>
-      <p class="ficticio">Nombres, RUT y cifras son ficticios.</p>
-    </div></section>`;
+          <div class="scroll"><table class="stack" id="lista">
+            <thead><tr><th>Cliente</th><th>Región</th><th class="n">Energía (MWh)</th><th class="n">CO2 evitado (t)</th><th class="n">Ahorro</th><th>Contratos</th><th>Facturas</th></tr></thead>
+            <tbody>${lista.map(c => `<tr class="fila" data-ir="${esc(c.codigo)}">
+              <td><a class="nom" href="#${esc(c.codigo)}">${esc(c.nombre)}</a><span class="rut">${esc(c.rut)}</span></td>
+              <td>${esc(c.region)}</td><td class="n">${num(c.mwh)}</td><td class="n">${num(c.tco2)}</td><td class="n">${mm(c.ahorroTotal)}</td>
+              <td>${c.nPPA} PPA${c.nAdendas ? ` · ${c.nAdendas} adenda${c.nAdendas > 1 ? 's' : ''}` : ''}</td>
+              <td>${c.porPagar ? `<span class="tag pend">${c.porPagar} por pagar</span>` : '<span class="tag ok">Al día</span>'}</td></tr>`).join('')}</tbody>
+          </table></div>
+          ${lista.length ? '' : '<p class="vacio">Ningún cliente coincide con la búsqueda.</p>'}
+          <div class="pie"><span>${lista.length} de ${todos.length} clientes</span><span>Nombres, RUT y cifras ficticios.</span></div>
+        </div>
+      </div></section>`;
     const qi = $('q');
-    qi.addEventListener('input', () => { st.q = qi.value; const p = qi.selectionStart; render(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); });
-    $('region').addEventListener('change', e => { st.region = e.target.value; render(); });
+    qi.addEventListener('input', () => { st.q = qi.value; const p = qi.selectionStart; vistaGlobal(); const n = $('q'); n.focus(); n.setSelectionRange(p, p); });
+    $('region').onchange = e => { st.region = e.target.value; vistaGlobal(); };
+    $('orden').onchange = e => { st.orden = e.target.value; vistaGlobal(); };
+    document.querySelectorAll('tr.fila').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.hash = tr.dataset.ir; });
   }
 
-  /* ---------- Página personal de un cliente ---------- */
-  function vistaCliente(codigo) {
-    const c = F.cliente(codigo);
-    if (!c) { $('app').innerHTML = `<section class="band wrap"><h1>Cliente no encontrado</h1><p><a href="#clientes">Volver a la lista</a></p></section>`; return; }
-    $('nav').innerHTML = st.vistaCliente
-      ? `<span class="pill">Conectado como ${esc(c.nombre)}</span><button class="btn" id="salir">Salir de la vista cliente</button>`
-      : `<a class="btn" href="#clientes">← Todos los clientes</a><button class="btn" id="comoCliente">Ver como cliente</button>`;
-    const ultimo = c.energia[11], previo = c.energia[10];
-    const cambio = Math.round(((ultimo - previo) / previo) * 100);
-    const cats = ['Todos', ...Object.keys(CAT)];
-    const docs = c.documentos.filter(d => st.cat === 'Todos' || d.cat === st.cat);
-    const hoy = new Date();
-    $('app').innerHTML = `
-    <section class="band"><div class="wrap hero">
-      <div>
-        <span class="pill">${esc(c.rut)} · ${esc(c.region)}</span>
-        <h1 style="margin-top:12px">${esc(c.nombre)}</h1>
-        <p class="mut">Tu energía renovable en ${F.periodo}. En noviembre recibiste ${num(ultimo)} MWh, ${cambio >= 0 ? cambio + '&nbsp;% más' : Math.abs(cambio) + '&nbsp;% menos'} que en octubre.</p>
-        <div class="kpis">
-          <div class="kpi k-en"><b>${num(c.mwh)}</b><span>MWh de energía</span></div>
-          <div class="kpi k-co2"><b>${num(c.co2)}</b><span>toneladas de CO2 evitado</span></div>
-          <div class="kpi k-ppa"><b>${c.contratos.length}</b><span>${c.contratos.length === 1 ? 'contrato PPA vigente' : 'contratos PPA vigentes'}</span></div>
-        </div>
-      </div>
-      <div class="chart">
-        <div class="chart-top"><b>Últimos 12 meses</b>
-          <div class="seg" role="group" aria-label="Serie del gráfico">
-            <button id="s-en" class="${st.serie === 'en' ? 'on' : ''}">Energía</button>
-            <button id="s-co2" class="${st.serie === 'co2' ? 'on' : ''}">CO2 evitado</button>
-          </div></div>
-        <div class="bars" id="bars"></div>
-        <p class="small" style="margin:10px 0 0">${st.serie === 'en' ? 'MWh suministrados por mes.' : `Toneladas de CO2 evitadas por mes, con un factor de ejemplo de ${String(F.FACTOR_CO2).replace('.', ',')} t/MWh.`}</p>
-      </div>
-    </div></section>
+  /* ---------- Inicio del cliente ---------- */
+  const migaCli = c => [['Todos los clientes', 'clientes'], [c.nombre, c.codigo]];
+  function vistaCliente(c) {
+    const ult = c.facturas[0];
+    const vig = c.contratos.map(p => p.termino).sort().pop();
+    const tarjetas = [
+      { r: 'contratos', t: 'Contratos', p: 'Tus PPA y sus adendas, con plazos y condiciones.', ico: ICO.contratos, bg: '#fff1e0', col: '#c2410c', d: [`${c.nPPA} PPA · ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}`, `Vigente hasta ${fecha(vig)}`] },
+      { r: 'energia', t: 'Energía y Finanzas', p: 'CO2 evitado, consumo de energía y ahorro económico.', ico: ICO.energia, bg: '#fff3dc', col: '#b86e00', d: [`${num(c.mwh)} MWh`, `${mm(c.ahorroTotal)} ahorrados`] },
+      { r: 'facturas', t: 'Facturas', p: 'Todas las facturas de tu empresa, con su estado de pago.', ico: ICO.facturas, bg: '#e6eef5', col: '#1d4f73', d: [`${c.facturas.length} facturas`, c.porPagar ? `${c.porPagar} por pagar` : 'Al día'] }
+    ];
+    $('app').innerHTML = hero({ migas: migaCli(c), volver: ['todos los clientes', 'clientes'], titulo: esc(c.nombre), texto: `RUT ${esc(c.rut)} · ${esc(c.region)} · Ejecutivo comercial: ${esc(c.ejecutivo)}` }) +
+      cifras([
+        ['Energía suministrada', num(c.mwh) + ' MWh', F.periodo],
+        ['CO2 evitado', num(c.tco2) + ' t', F.periodo],
+        ['Ahorro económico', mm(c.ahorroTotal), F.periodo],
+        ['Última factura', clp(ult.total), `${ult.periodo} · ${ult.estado.toLowerCase()}`]
+      ]) + `
+      <section><div class="wrap">
+        <h2>Secciones</h2><p class="sub">Elige una sección para ver el detalle y los documentos.</p>
+        <div class="secciones">${tarjetas.map(x => `<a class="sec" href="#${c.codigo}-${x.r}">
+          <span class="ico" style="background:${x.bg};color:${x.col}">${x.ico}</span>
+          <span><h3>${x.t}</h3><p>${x.p}</p></span>
+          <span class="dato"><b>${x.d[0]}</b><span>${x.d[1]}</span></span>
+          <span class="ir">Abrir ${x.t.toLowerCase()} →</span></a>`).join('')}</div>
+      </div></section>`;
+  }
 
-    <section class="band sec"><div class="wrap">
-      <h2>Tus contratos PPA</h2>
-      <p class="mut">Plazo, energía contratada y avance de cada contrato.</p>
-      <div class="ppas">${c.contratos.map(p => {
+  /* ---------- Contratos ---------- */
+  function vistaContratos(c) {
+    const hoy = new Date();
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Contratos', '']], volver: [c.nombre, c.codigo], titulo: 'Contratos', texto: `${c.nPPA} PPA y ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}. Cada documento se abre en PDF.` }) + `
+      <section><div class="wrap">${c.contratos.map((p, pi) => {
         const [yi, mi] = p.inicio.split('-').map(Number), yt = +p.termino.slice(0, 4);
         const total = (yt - yi) * 12 + (12 - mi + 1), hecho = (hoy.getFullYear() - yi) * 12 + (hoy.getMonth() + 1 - mi);
         const pct = Math.max(0, Math.min(100, Math.round((hecho / total) * 100)));
-        return `<article class="ppa">
-          <span class="small">${esc(p.id)} · ${esc(p.estado)}</span>
-          <h3>${esc(p.planta)}</h3>
-          <dl><dt>Tipo</dt><dd>${esc(p.tipo)}</dd><dt>Energía contratada</dt><dd>${num(p.mwhAnio)} MWh/año</dd><dt>Inicio</dt><dd>${fecha(p.inicio)}</dd><dt>Término</dt><dd>${fecha(p.termino)} (${p.plazo} años)</dd></dl>
-          <div class="track" aria-label="Avance del contrato"><i style="width:${pct}%"></i></div>
-          <span class="small">${pct}&nbsp;% del plazo cumplido</span>
-        </article>`; }).join('')}</div>
-    </div></section>
-
-    <section class="band sec"><div class="wrap">
-      <h2>Tus documentos</h2>
-      <p class="mut">${c.documentos.length} documentos. Toca uno para abrirlo.</p>
-      <div class="tabs" role="group" aria-label="Filtrar documentos">${cats.map(k => {
-        const n = k === 'Todos' ? c.documentos.length : c.documentos.filter(d => d.cat === k).length;
-        return `<button class="btn ${st.cat === k ? 'on' : ''}" data-cat="${esc(k)}">${k === 'Todos' ? 'Todos' : `<i class="dot" style="background:${CAT[k].color}"></i>${CAT[k].titulo}`} <span class="mut">${n}</span></button>`; }).join('')}</div>
-      <div class="docs" id="docs">${docs.map((d, i) => `
-        <button class="doc" data-i="${i}">${icono(d.cat)}<span><b>${esc(d.nombre)}</b><span class="small">${esc(d.periodo)} · publicado ${fecha(d.fecha)}</span></span></button>`).join('')}</div>
-      <p class="ficticio">Cliente, cifras y documentos de ejemplo.</p>
-    </div></section>`;
-
-    // Gráfico de barras
-    const serie = st.serie === 'en' ? c.energia : c.co2Mes;
-    const max = Math.max(...serie), col = st.serie === 'en' ? 'var(--en)' : 'var(--co2)';
-    $('bars').innerHTML = serie.map((v, k) => `<div class="bar" title="${F.meses[k]}: ${num(v)}"><small>${num(v)}</small><i style="height:${(v / max) * 82}%;background:${col}"></i><em>${F.meses[k]}</em></div>`).join('');
-
-    $('s-en').onclick = () => { st.serie = 'en'; render(); };
-    $('s-co2').onclick = () => { st.serie = 'co2'; render(); };
-    document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { st.cat = b.dataset.cat; render(); });
-    document.querySelectorAll('.doc').forEach(b => b.onclick = () => abrir(docs[+b.dataset.i]));
-    const cc = $('comoCliente'), sl = $('salir');
-    if (cc) cc.onclick = () => modo(true);
-    if (sl) sl.onclick = () => modo(false);
+        return `<article class="panel ppa">
+          <div class="ppa-top"><div><span class="tag gris">${esc(p.id)}</span><h3>PPA ${esc(p.planta)}</h3></div><span class="tag ok">${esc(p.estado)}</span></div>
+          <div class="kv">
+            <div><span>Modalidad</span><b>${esc(p.modalidad)}</b></div>
+            <div><span>Energía contratada</span><b>${num(p.mwhAnio)} MWh/año</b></div>
+            <div><span>Firma</span><b>${fecha(p.firma)}</b></div>
+            <div><span>Vigencia</span><b>${fecha(p.inicio)} – ${fecha(p.termino)}</b></div>
+            <div><span>Plazo cumplido</span><b>${pct}&nbsp;% de ${p.plazo} años</b><div class="track"><i style="width:${pct}%"></i></div></div>
+          </div>
+          <button class="doc" data-c="${pi}" data-a="-1">${pdf()}<span><b>Contrato ${esc(p.id)}</b><span>Contrato principal · firmado ${fecha(p.firma)}</span></span><span class="ver">Ver</span></button>
+          ${p.adendas.map((a, ai) => `<button class="doc" data-c="${pi}" data-a="${ai}" style="padding-left:40px">${pdf()}<span><b>Adenda ${a.numero}: ${esc(a.motivo)}</b><span>${esc(a.id)} · firmada ${fecha(a.firma)}</span></span><span class="ver">Ver</span></button>`).join('')}
+        </article>`; }).join('')}
+        <p class="nota">Contratos y adendas de ejemplo.</p>
+      </div></section>`;
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+      const p = c.contratos[+b.dataset.c], a = +b.dataset.a;
+      abrir(a < 0 ? `Contrato ${p.id}` : `Adenda ${p.adendas[a].numero} · ${p.adendas[a].id}`);
+    });
   }
 
-  function modo(v) {
-    st.vistaCliente = v;
-    try { sessionStorage.setItem('vistaCliente', v ? '1' : '0'); } catch (e) {}
-    render();
+  /* ---------- Energía y Finanzas ---------- */
+  const fmtSub = k => k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: v < 1e7 ? 1 : 0 })) : num;
+  const totalSub = (c, k) => k === 'ahorro' ? mm(c.ahorroTotal) : k === 'co2' ? num(c.tco2) + ' t' : num(c.mwh) + ' MWh';
+  function vistaEnergia(c) {
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: [c.nombre, c.codigo], titulo: 'Energía y Finanzas', texto: `Tres carpetas con tus resultados de ${F.periodo} y sus documentos de respaldo.` }) + `
+      <section><div class="wrap"><div class="secciones">${Object.entries(SUB).map(([k, x]) => `<a class="sec" href="#${c.codigo}-energia-${k}">
+        <span class="ico" style="background:${x.fondo};color:${x.color}">${ICO[k]}</span>
+        <span><h3>${x.titulo}</h3><p>${x.texto}</p></span>
+        <div style="height:90px">${barras(c[x.serie], x.color, () => '').replace('class="bars"', 'class="bars" style="height:90px"')}</div>
+        <span class="dato"><b>${totalSub(c, k)}</b><span>${c.docs[k].length} documentos</span></span>
+        <span class="ir">Abrir carpeta →</span></a>`).join('')}</div></div></section>`;
+  }
+  function vistaSub(c, k) {
+    const x = SUB[k], serie = c[x.serie], f = fmtSub(k);
+    const ult = serie[11], prev = serie[10], cambio = Math.round(((ult - prev) / prev) * 100);
+    const prom = suma(serie) / 12;
+    const extra = k === 'ahorro' ? `Cifras en millones de pesos. Precio PPA de ejemplo ${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.`
+      : k === 'co2' ? `Calculado con un factor de ejemplo de ${String(F.FACTOR_CO2).replace('.', ',')} t de CO2 por MWh.` : 'Energía medida en el punto de suministro.';
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', c.codigo + '-energia'], [x.titulo, '']], volver: ['Energía y Finanzas', c.codigo + '-energia'], titulo: x.titulo, texto: x.texto }) +
+      cifras([
+        [`Total ${F.periodo}`, totalSub(c, k)],
+        ['Promedio mensual', k === 'ahorro' ? mm(prom) : num(prom) + ' ' + x.unidad],
+        [`Último mes (${F.meses[11]})`, k === 'ahorro' ? mm(ult) : num(ult) + ' ' + x.unidad, `${cambio >= 0 ? '+' : ''}${cambio}&nbsp;% frente a ${F.meses[10]}`]
+      ]) + `
+      <section><div class="wrap dos">
+        <div class="panel graf"><h3 style="margin:0;font-size:17px;font-weight:600">Mes a mes, dic 2025 a nov 2026</h3>${barras(serie, x.color, f)}<p class="nota">${extra}</p></div>
+        <div class="panel"><div class="cab"><h3>${x.docs}</h3><span class="tag gris">${c.docs[k].length}</span></div>${docsHTML(c.docs[k])}</div>
+      </div></section>`;
+    document.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => abrir(c.docs[k][+b.dataset.doc].nombre));
   }
 
-  function abrir(d) {
-    const url = F.urlDocumento(d);
-    $('dlg-t').textContent = d.nombre;
-    $('dlg-p').textContent = url ? '' : 'En el piloto los documentos son de ejemplo. Cuando se conecte SharePoint, este botón abrirá el PDF original desde la carpeta del cliente.';
+  /* ---------- Facturas ---------- */
+  function vistaFacturas(c) {
+    const lista = c.facturas.filter(f => st.estadoFac === 'Todas' || f.estado === st.estadoFac);
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Facturas', '']], volver: [c.nombre, c.codigo], titulo: 'Facturas', texto: 'Todas las facturas de tu empresa. Cada una se abre en PDF.' }) +
+      cifras([
+        [`Facturado en ${F.periodo}`, mm(suma(c.facturas.map(f => f.total))), 'IVA incluido'],
+        ['Por pagar', c.porPagar ? clp(c.montoPorPagar) : '$0', c.porPagar ? `${c.porPagar} factura${c.porPagar > 1 ? 's' : ''}` : 'Estás al día'],
+        ['Última factura', clp(c.facturas[0].total), `Vence ${fecha(c.facturas[0].vence)}`]
+      ]) + `
+      <section><div class="wrap"><div class="panel">
+        <div class="filtros"><div class="seg" role="group" aria-label="Estado">${['Todas', 'Por pagar', 'Pagada'].map(e => `<button data-est="${e}" class="${st.estadoFac === e ? 'on' : ''}">${e === 'Pagada' ? 'Pagadas' : e}</button>`).join('')}</div></div>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Folio</th><th>Periodo</th><th>Emisión</th><th>Vencimiento</th><th class="n">Energía (MWh)</th><th class="n">Total</th><th>Estado</th><th></th></tr></thead>
+          <tbody>${lista.map(f => `<tr><td><b>${esc(f.folio)}</b></td><td>${esc(f.periodo)}</td><td>${fecha(f.emision)}</td><td>${fecha(f.vence)}</td><td class="n">${num(f.mwh)}</td><td class="n">${clp(f.total)}</td>
+            <td><span class="tag ${f.estado === 'Pagada' ? 'ok' : 'pend'}">${esc(f.estado)}</span></td><td><button class="btn" data-fac="${esc(f.folio)}" style="min-height:36px">PDF</button></td></tr>`).join('')}</tbody>
+        </table></div>
+        ${lista.length ? '' : '<p class="vacio">No hay facturas con ese estado.</p>'}
+        <div class="pie"><span>${lista.length} facturas</span><span>Montos de ejemplo.</span></div>
+      </div></div></section>`;
+    document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { st.estadoFac = b.dataset.est; vistaFacturas(c); });
+    document.querySelectorAll('[data-fac]').forEach(b => b.onclick = () => abrir(`Factura folio ${b.dataset.fac}`));
+  }
+
+  function abrir(nombre) {
+    $('dlg-t').textContent = nombre;
+    $('dlg-p').textContent = 'En el piloto los documentos son de ejemplo. Cuando se conecte SharePoint, este botón abrirá el PDF original desde la carpeta del cliente.';
     $('dlg').showModal();
   }
   $('dlg-c').onclick = () => $('dlg').close();
 
-  /* ---------- Cómo funciona (para el equipo) ---------- */
-  function vistaComo() {
-    $('nav').innerHTML = `<a class="btn" href="#clientes">Clientes</a><a class="btn on" href="#como-funciona">Cómo funciona</a>`;
-    $('app').innerHTML = `
-    <section class="band"><div class="wrap">
-      <h1>Cada cliente ve solo su carpeta</h1>
-      <p class="mut">El portal es una vitrina sobre SharePoint. Atlas sube los documentos a la carpeta de cada cliente y el portal los muestra ordenados, solo a ese cliente.</p>
-      <div class="flow">
-        <div class="step"><b>1. Atlas sube documentos</b>En SharePoint, una carpeta por cliente con tres subcarpetas: <code>PPA</code>, <code>CO2</code> y <code>Energia</code>.</div>
-        <div class="step"><b>2. El portal los lee</b>Una tarea lee las carpetas con Microsoft Graph y arma la página de cada cliente.</div>
-        <div class="step"><b>3. El cliente inicia sesión</b>Con su correo. Su cuenta queda ligada a un solo código de cliente.</div>
-        <div class="step"><b>4. Ve solo lo suyo</b>Su energía, su CO2 evitado, sus PPA y sus documentos. Nada de otros clientes.</div>
-      </div>
-    </div></section>
-    <section class="band sec"><div class="wrap">
-      <h2>Estructura de carpetas propuesta</h2>
-      <pre style="background:var(--soft);padding:16px;border-radius:14px;font-size:14px;overflow-x:auto">Clientes/
-  c-001_Nombre del cliente/
-    PPA/        Contrato PPA-001-1.pdf, anexos
-    CO2/        Certificado CO2 evitado T3 2026.pdf
-    Energia/    Reporte energía dic 2026.pdf
-    datos.json  ficha y energía mensual (o un Excel maestro)</pre>
-      <p class="mut">Las cifras de energía y CO2 pueden venir de un Excel maestro con una fila por cliente y mes, en vez de un archivo por carpeta. Hay que decidirlo al ver el SharePoint real.</p>
-    </div></section>`;
-  }
-
   function render() {
     const h = location.hash.slice(1);
-    $('logo').setAttribute('href', st.vistaCliente ? location.hash || '#' : '#clientes');
-    if (/^c-\d{3}$/.test(h)) vistaCliente(h);
-    else if (st.vistaCliente) { modo(false); return; }
-    else if (h === 'como-funciona') vistaComo();
-    else vistaLista();
+    const m = h.match(/^(c-\d{3})(?:-(contratos|energia|facturas))?(?:-(co2|consumo|ahorro))?$/);
+    const c = m && F.cliente(m[1]);
+    if (!c) return vistaGlobal();
+    if (m[3] && m[2] === 'energia') vistaSub(c, m[3]);
+    else if (m[2] === 'contratos') vistaContratos(c);
+    else if (m[2] === 'energia') vistaEnergia(c);
+    else if (m[2] === 'facturas') vistaFacturas(c);
+    else vistaCliente(c);
   }
-  let ultimoHash = location.hash;
-  addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.cat = 'Todos'; scrollTo(0, 0); } mostrar(); });
-  addEventListener('claude:export', e => e.detail.setRows('#lista', F.clientes().map(c => ({ Cliente: c.nombre, RUT: c.rut, 'Región': c.region, MWh: c.mwh, 't CO2': c.co2, PPA: c.nContratos, Documentos: c.nDocs }))));
-  // Login del piloto. Acepta cualquier correo válido + la clave de demo (ver acceso.js).
-  // En producción esto lo reemplaza el login real (Microsoft / servidor), nunca el navegador.
-  const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const portal = ['banner', 'app'].map($).concat([document.querySelector('header'), document.querySelector('footer')]);
-  const sesion = () => { if (!window.ACCESO_HUELLA) return true; try { return sessionStorage.getItem('acceso') === window.ACCESO_HUELLA; } catch (e) { return false; } };
 
-  // Cada pantalla tiene su propia dirección (#clientes, #c-001...), así el botón Volver del navegador
-  // va paso a paso. Sin dirección (o sin sesión) se muestra el login.
+  /* ---------- Login del piloto ----------
+     Acepta cualquier correo válido + la clave de demo (ver acceso.js).
+     En producción esto lo reemplaza el login real (Microsoft / servidor), nunca el navegador. */
+  const huella = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const portal = [$('app'), document.querySelector('header'), document.querySelector('footer')];
+  const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } };
+  const sesion = () => !window.ACCESO_HUELLA || ss('acceso') === window.ACCESO_HUELLA;
+
+  // Sin dirección (o sin sesión) se muestra el login.
   function mostrar() {
     const enLogin = !sesion() || location.hash.slice(1) === '';
     $('login').hidden = !enLogin;
     portal.forEach(e => e.hidden = enLogin);
-    if (enLogin) { try { $('correo').value ||= sessionStorage.getItem('correo') || ''; } catch (e) {} }
-    else render();
+    if (enLogin) { $('correo').value ||= ss('correo') || ''; return; }
+    $('usr-correo').textContent = ss('correo') || '';
+    render();
   }
 
   const err = m => { $('login-error').textContent = m; $('login-error').hidden = !m; };
@@ -215,14 +253,12 @@
     btn.disabled = false; btn.textContent = 'Ingresar';
     if (!ok) { err('El correo o la contraseña no son correctos.'); $('clave').select(); return; }
     err(''); $('clave').value = '';
-    try { sessionStorage.setItem('acceso', window.ACCESO_HUELLA); sessionStorage.setItem('correo', correo); } catch (x) {}
+    ss('acceso', window.ACCESO_HUELLA); ss('correo', correo);
     location.hash = 'clientes'; // crea un paso en el historial: Volver regresa al login
   });
-  $('cerrar-sesion').onclick = () => {
-    try { sessionStorage.removeItem('acceso'); } catch (x) {}
-    st.vistaCliente = false; try { sessionStorage.removeItem('vistaCliente'); } catch (x) {}
-    location.hash = '';
-    mostrar();
-  };
+  $('cerrar-sesion').onclick = () => { ss('acceso', null); location.hash = ''; mostrar(); };
+
+  let ultimoHash = location.hash;
+  addEventListener('hashchange', () => { if (location.hash !== ultimoHash) { ultimoHash = location.hash; st.estadoFac = 'Todas'; scrollTo(0, 0); } mostrar(); });
   mostrar();
 }

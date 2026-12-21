@@ -5,94 +5,128 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portal de clientes</title>
-<meta name="claude:search" content="Molde piloto de un portal de clientes de energía renovable. Una vista interna lista 150 clientes con buscador, y cada cliente tiene su página personal con su energía mensual, su CO2 evitado, sus contratos PPA y un repositorio de documentos filtrable. Diseño blanco y limpio con azul, ámbar y verde, parecido a un portal de autoservicio.">
+<meta name="claude:search" content="Portal piloto de clientes de una empresa de energía renovable. Tras iniciar sesión, una vista global lista todos los clientes con su resumen, y cada cliente tiene secciones de contratos, energía y finanzas (CO2 evitado, consumo y ahorro) y facturas. Diseño claro con banda amarilla y naranja de la marca.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mut:light-dark(#5b6470,#9aa4b1);
- --line:light-dark(#e3e6ea,#262c35);--soft:light-dark(#f4f6f8,#161b22);
- --ppa:#0a5cff;--en:#ffb400;--co2:#00a05a;--red:#e6261f;
- --en-ink:light-dark(#8a5d00,#ffcb4d);--co2-ink:light-dark(#007a44,#3fd18c);--ppa-ink:light-dark(#0a4fd6,#6f9dff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--ink:#1d232a;--mut:#5d646c;--line:#e3e5e8;--soft:#f0f1f2;
+ --sun1:#f6c000;--sun2:#ff6a1d;--act:#c2410c;--en:#f29900;--co2:#2f8f5b;--ah:#1d4f73;--warn:#b54708;--ok:#2f8f5b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
 button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--ppa);outline-offset:2px}
-.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none}
-.logo svg{width:30px;height:30px}
-header nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;font-weight:600}
-.btn:hover{background:var(--soft)}
-.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.pill{font-size:13px;color:var(--mut);padding:4px 10px;border-radius:12px;background:var(--soft)}
-h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px}
-h2{font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:800;margin:0 0 6px}
-p{margin:0 0 12px;max-width:70ch}
-.mut{color:var(--mut)}
-.small{font-size:13px;color:var(--mut)}
-/* Lista */
-.search{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
-.search input,.search select{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px}
-.search input{flex:1 1 280px}
-.totales{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0;margin-top:24px;border-top:4px solid var(--ink)}
-.tot{padding:14px 16px 14px 0}
-.tot b{display:block;font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
-.card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg);transition:transform .15s}
-.card:hover{transform:translateY(-2px);border-color:var(--mut)}
-.card h3{margin:0 0 2px;font-size:17px;line-height:1.25}
-.mini{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
-.mini span{font-size:13px;color:var(--mut)}
-.mini b{display:block;font-size:18px;color:var(--ink)}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
-/* Cliente */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,56px);align-items:end}
-@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
-@media(max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}}
-.kpi{border-radius:16px;padding:14px 16px;color:#111418}
-.kpi b{display:block;font-size:clamp(26px,3.4vw,36px);font-weight:800;line-height:1.05}
-.kpi span{font-size:14px}
-.k-en{background:var(--en)}.k-co2{background:var(--co2);color:#fff}.k-ppa{background:var(--ppa);color:#fff}
-.chart{border:1px solid var(--line);border-radius:18px;padding:18px}
-.chart-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;padding:3px}
-.seg button{min-height:38px;padding:0 14px;border:0;border-radius:18px;background:none;cursor:pointer;font-weight:600}
-.seg button.on{background:var(--ink);color:var(--bg)}
-.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:220px;align-items:end}
+:focus-visible{outline:3px solid var(--sun2);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+/* Barra superior */
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:12px;text-decoration:none}
+.marca img{height:40px;width:auto;display:block}
+.marca span{font-size:15px;color:var(--mut);padding-left:12px;border-left:1px solid var(--line)}
+.top .usr{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--line);background:#fff;cursor:pointer;text-decoration:none;font-weight:600;font-size:15px;color:var(--ink)}
+.btn:hover{border-color:#c5c9ce;background:var(--soft)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.pri:hover{background:#000}
+.volver{padding-left:12px}
+.volver svg{width:18px;height:18px}
+/* Banda con la marca */
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,var(--sun1) 0%,#fbab0f 50%,var(--sun2) 100%);color:var(--ink)}
+.hero::after{content:"";position:absolute;right:-40px;top:50%;width:min(46vw,520px);aspect-ratio:446/300;transform:translateY(-50%);background:url(img/logo-atlas-blanco.png) center/contain no-repeat;opacity:.28;pointer-events:none}
+.hero .wrap{position:relative;z-index:1;padding-top:clamp(28px,4vw,52px);padding-bottom:calc(clamp(28px,4vw,52px) + 34px)}
+@media(max-width:700px){.hero::after{width:70vw;top:auto;bottom:-30px;right:-60px;transform:none;opacity:.18}}
+.hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;font-weight:600;letter-spacing:-.015em;margin:6px 0 8px;max-width:20em}
+.hero p{margin:0;max-width:62ch;font-size:17px}
+.miga{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-bottom:14px}
+.miga a{text-decoration:none;font-weight:600}
+.miga a:hover{text-decoration:underline}
+.miga i{font-style:normal;opacity:.6}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.hero .btn{background:rgba(255,255,255,.9);border-color:transparent}
+.hero .btn:hover{background:#fff}
+/* Cifras */
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:-34px;position:relative;z-index:2}
+.cifra{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;box-shadow:0 6px 20px rgba(29,35,42,.06)}
+.cifra b{display:block;font-size:clamp(24px,2.6vw,30px);font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.cifra span{font-size:14px;color:var(--mut)}
+.cifra small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+main section{padding-block:clamp(24px,3vw,40px)}
+h2{font-size:clamp(21px,2.4vw,26px);font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px}
+/* Buscador y tabla */
+.filtros{display:flex;gap:10px;flex-wrap:wrap;padding:16px;border-bottom:1px solid var(--line)}
+.filtros input,.filtros select{min-height:46px;border:1px solid #cfd3d8;border-radius:4px;padding:0 12px;background:#fff;font-size:16px}
+.filtros input{flex:1 1 260px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafafa}
+td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.fila{cursor:pointer}
+tr.fila:hover td{background:#fff8ec}
+td .nom{font-weight:600;text-decoration:none}
+td .nom:hover{text-decoration:underline}
+.rut{display:block;font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:12px;white-space:nowrap}
+.tag.ok{background:#e7f4ec;color:#1f6b42}.tag.pend{background:#fff1e0;color:#9a3d06}.tag.gris{background:var(--soft);color:var(--mut)}
+.pie{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+/* Secciones del cliente */
+.secciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.sec{display:flex;flex-direction:column;gap:14px;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;transition:border-color .15s,box-shadow .15s}
+.sec:hover{border-color:#d6a64a;box-shadow:0 8px 24px rgba(29,35,42,.08)}
+.sec .ico{width:46px;height:46px;border-radius:6px;display:grid;place-items:center}
+.sec .ico svg{width:24px;height:24px}
+.sec h3{margin:0;font-size:20px;font-weight:600}
+.sec p{margin:0;color:var(--mut);font-size:15px}
+.sec .dato{font-size:15px;border-top:1px solid var(--line);padding-top:12px;margin-top:auto;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sec .dato b{font-weight:600}
+.sec .ir{font-weight:600;color:var(--act);font-size:15px}
+/* Gráfico de barras */
+.graf{padding:18px}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:230px;align-items:end;margin-top:8px}
 .bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
-.bar i{display:block;width:100%;border-radius:6px 6px 2px 2px;min-height:4px}
-.bar em{font-style:normal;font-size:12px;color:var(--mut)}
+.bar i{display:block;width:100%;border-radius:3px 3px 0 0;min-height:3px}
+.bar em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap}
 .bar small{font-size:11px;color:var(--mut);white-space:nowrap}
-@media(max-width:520px){.bar small{display:none}}
-.sec{border-top:1px solid var(--line)}
-.ppas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-top:16px}
-.ppa{border:1px solid var(--line);border-radius:16px;padding:18px;border-top:6px solid var(--ppa)}
-.ppa h3{margin:0;font-size:19px}
-.ppa dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:15px}
-.ppa dt{color:var(--mut)}.ppa dd{margin:0;font-weight:600}
-.track{height:10px;border-radius:5px;background:var(--soft);margin-top:14px;overflow:hidden}
-.track i{display:block;height:100%;background:var(--ppa)}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
-.doc{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);text-align:left;cursor:pointer;width:100%}
-.doc:hover{background:var(--soft)}
-.doc svg{flex:none;width:36px;height:44px}
+@media(max-width:640px){.bar small{display:none}.bars{gap:3px}}
+.dos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.dos{grid-template-columns:minmax(0,1fr)}}
+/* Documentos */
+.docs{display:grid}
+.doc{display:flex;gap:14px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;width:100%}
+.doc:last-child{border-bottom:0}
+.doc:hover{background:#fff8ec}
+.doc svg{flex:none;width:30px;height:36px}
 .doc b{display:block;font-weight:600;font-size:15px;line-height:1.3}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:16px}
-.step{padding:16px;border-radius:16px;background:var(--soft)}
-.step b{display:block;margin-bottom:4px}
-code{font-size:14px;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
-dialog{border:0;border-radius:18px;padding:24px;max-width:min(480px,92vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
-dialog::backdrop{background:#0006}
-.ficticio{font-size:13px;color:var(--mut);margin-top:10px}
-.banner{background:var(--ink);color:var(--bg);font-size:14px;padding:8px max(5vw,16px)}
+.doc span span{font-size:13px;color:var(--mut)}
+.doc .ver{margin-left:auto;font-size:14px;font-weight:600;color:var(--act);white-space:nowrap}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+.cab h3{margin:0;font-size:17px;font-weight:600}
+/* Contratos */
+.ppa{margin-bottom:16px;overflow:hidden}
+.ppa-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:20px;border-bottom:1px solid var(--line);align-items:start}
+.ppa-top h3{margin:2px 0 0;font-size:20px;font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.kv div span{display:block;font-size:13px;color:var(--mut)}
+.kv div b{font-weight:600}
+.track{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:linear-gradient(90deg,var(--sun1),var(--sun2))}
+.adenda{display:flex;gap:14px;align-items:center;padding:12px 20px 12px 40px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.adenda:last-child{border-bottom:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;padding:3px;background:#fff;flex-wrap:wrap}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:3px;background:none;cursor:pointer;font-weight:600;font-size:14px}
+.seg button.on{background:var(--ink);color:#fff}
+.vacio{padding:24px 16px;color:var(--mut)}
+.nota{font-size:13px;color:var(--mut);margin-top:12px}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut);background:#fff;padding-block:22px}
+dialog{border:0;border-radius:6px;padding:24px;max-width:min(460px,92vw);box-shadow:0 20px 60px #0005}
+dialog h2{font-size:20px}
+dialog::backdrop{background:#1d232a99}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 16px;padding-inline-start:calc(8em + 16px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}td.n{text-align:start}.top .usr .correo{display:none}}
+@media(prefers-reduced-motion:reduce){.sec{transition:none}}
 /* Login */
 #login{position:fixed;inset:0;z-index:20;background:#2b2a26 url(img/fondo.jpg) center 62%/cover no-repeat;color:#fff;overflow-y:auto}
 @media(max-width:900px){#login{background-image:url(img/fondo-movil.jpg)}}
@@ -120,25 +154,18 @@ dialog::backdrop{background:#0006}
 .lg-card hr{border:0;border-top:1px solid #e6e8eb;margin:14px 0 6px;width:100%}
 @media(max-width:900px){.lg-inner{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px}.lg-shade{background:rgba(14,17,20,.45)}.lg-lead{font-size:26px;margin-top:14px}}
 @media(max-width:480px){.lg-card{padding:28px 20px 22px}}
-footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
-@media(prefers-reduced-motion:reduce){.card{transition:none}}
-</style>
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="banner" id="banner">Versión piloto con datos ficticios. Todavía no está conectada a SharePoint.</div>
-<header>
-  <a class="logo" href="#clientes" id="logo">
-    <svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#ffb400"/><g stroke="#ffb400" stroke-width="2.4" stroke-linecap="round"><path d="M15 2v4M15 24v4M2 15h4M24 15h4M5.8 5.8l2.8 2.8M21.4 21.4l2.8 2.8M5.8 24.2l2.8-2.8M21.4 8.6l2.8-2.8"/></g></svg>
-    <span>Portal de clientes</span>
-  </a>
-  <nav id="nav"></nav>
-  <button class="btn" id="cerrar-sesion">Cerrar sesión</button>
-</header>
+<header class="top"><div class="wrap">
+  <a class="marca" href="#clientes" id="logo"><img src="img/logo-atlas-oscuro.png" alt="Atlas Renewable Energy"><span>Portal de clientes</span></a>
+  <div class="usr"><span class="correo" id="usr-correo"></span><button class="btn" id="cerrar-sesion">Cerrar sesión</button></div>
+</div></header>
 <section id="login" hidden>
   <div class="lg-shade"></div>
   <div class="lg-inner">
     <div class="lg-side">
-      <div class="lg-brand">Atlas <span>Portal de clientes</span></div>
+      <div class="lg-brand"><img src="img/logo-atlas-blanco.png" alt="Atlas Renewable Energy" style="height:44px;width:auto;vertical-align:middle"> <span>Portal de clientes</span></div>
       <p class="lg-lead">Tus contratos, tu energía y tu CO2 evitado, en un solo lugar.</p>
     </div>
     <form id="f-login" class="lg-card" novalidate>
@@ -153,15 +180,15 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
       <button type="button" id="olvide" class="lg-link lg-center">¿Olvidaste tu contraseña?</button>
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
-      <p class="lg-note">Versión piloto 4 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 6 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
-<main id="app"><div class="band wrap">Cargando…</div></main>
-<footer class="band"><div class="wrap">Molde base del portal de clientes. En producción cada cliente entra con su cuenta y solo ve su propia página y sus documentos.</div></footer>
-<dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" class="mut"></p><button class="btn" id="dlg-c">Cerrar</button></dialog>
-<script src="acceso.js?v=4"></script>
-<script src="datos.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
+<footer><div class="wrap">Atlas Renewable Energy · Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</div></footer>
+<dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
+<script src="acceso.js?v=6"></script>
+<script src="datos.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
