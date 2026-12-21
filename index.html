@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portal de clientes</title>
 <meta name="claude:search" content="Molde piloto de un portal de clientes de energía renovable. Una vista interna lista 150 clientes con buscador, y cada cliente tiene su página personal con su energía mensual, su CO2 evitado, sus contratos PPA y un repositorio de documentos filtrable. Diseño blanco y limpio con azul, ámbar y verde, parecido a un portal de autoservicio.">
@@ -152,15 +153,15 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
       <button type="button" id="olvide" class="lg-link lg-center">¿Olvidaste tu contraseña?</button>
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
-      <p class="lg-note">Versión piloto con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 4 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="band wrap">Cargando…</div></main>
 <footer class="band"><div class="wrap">Molde base del portal de clientes. En producción cada cliente entra con su cuenta y solo ve su propia página y sus documentos.</div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" class="mut"></p><button class="btn" id="dlg-c">Cerrar</button></dialog>
-<script src="acceso.js"></script>
-<script src="datos.js"></script>
-<script src="app.js"></script>
+<script src="acceso.js?v=4"></script>
+<script src="datos.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
