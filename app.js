@@ -357,10 +357,8 @@
   const FRASES = [
     'Tu realidad como cliente al alcance de un solo click.',
     'Acierta es transparente con sus clientes, por eso tenemos toda tu información de manera accesible.',
-    'Tus contratos, tu energía y tu CO2 evitado, en un solo lugar.',
-    'Mira cuánto ahorras y cuánto CO2 evitas, cuando quieras.',
     'Toda la energía renovable de tu empresa, clara y a la vista.',
-    'Tus facturas, certificados y contratos, siempre disponibles para ti.',
+    'Los documentos clave para tu empresa, siempre disponibles para ti.',
     'Sigue mes a mes el impacto de tu energía limpia.',
     'Información clara de tu contrato, sin tener que pedirla.'
   ];
