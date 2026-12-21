@@ -45,6 +45,7 @@ button,input,select{font:inherit;color:inherit}
 .acciones{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
 .hero .btn{background:rgba(255,255,255,.9);border-color:transparent}
 .hero .btn:hover{background:#fff}
+.hero .btn.pri{background:var(--ink);color:#fff}.hero .btn.pri:hover{background:#000}
 /* Cifras */
 .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:-34px;position:relative;z-index:2}
 .cifra{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 6px 20px rgba(29,35,42,.06)}
@@ -92,7 +93,8 @@ td .nom:hover{text-decoration:underline}
 .bar em{font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap}
 .bar small{font-size:11px;color:var(--mut);white-space:nowrap}
 @media(max-width:640px){.bar small{display:none}.bars{gap:3px}}
-.dos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.dos{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.graf{display:flex;flex-direction:column}.graf .bars{flex:1;min-height:230px}
 @media(max-width:900px){.dos{grid-template-columns:minmax(0,1fr)}}
 /* Documentos */
 .docs{display:grid}
@@ -119,6 +121,26 @@ td .nom:hover{text-decoration:underline}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:#fff;flex-wrap:wrap}
 .seg button{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:none;cursor:pointer;font-weight:600;font-size:14px}
 .seg button.on{background:var(--ink);color:#fff}
+.chart-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.cifras[style*="--c"] .cifra:first-child{background:var(--c);border-color:var(--c);color:#fff}
+.cifras[style*="--c"] .cifra:first-child span,.cifras[style*="--c"] .cifra:first-child small{color:rgba(255,255,255,.88)}
+.viva .cab{background:color-mix(in srgb,var(--c) 12%,#fff);border-bottom-color:color-mix(in srgb,var(--c) 25%,#fff)}
+.viva .cab h3{color:color-mix(in srgb,var(--c) 75%,#000)}
+.viva th{background:color-mix(in srgb,var(--c) 6%,#fff)}
+.fila6{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto 4.6em;gap:12px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--line)}
+.fila6:last-child{border-bottom:0}
+.fila6 b{font-weight:600;text-transform:capitalize}
+.fila6 .v{font-size:19px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.mbar{display:block;height:10px;border-radius:999px;background:var(--soft);overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:999px;background:var(--c)}
+.var{font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;justify-self:end;white-space:nowrap}
+.var.up{background:#e7f4ec;color:#1f6b42}.var.down{background:#fdecea;color:#b42318}
+tr.total td{background:color-mix(in srgb,var(--c) 10%,#fff);border-top:2px solid color-mix(in srgb,var(--c) 40%,#fff)}
+dialog.ancho{max-width:min(820px,94vw);width:820px}
+.dlg-tabla{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.dlg-tabla td svg{width:22px;height:27px;vertical-align:middle;margin-right:10px}
+.dlg-tabla .acc{white-space:nowrap;text-align:right}.dlg-tabla .acc .btn{min-height:36px;margin-left:6px;padding:0 14px}
+.dlg-tabla thead th{position:sticky;top:0}
 .vacio{padding:24px 16px;color:var(--mut)}
 .nota{font-size:13px;color:var(--mut);margin-top:12px}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--mut);background:#fff;padding-block:22px}
@@ -184,15 +206,15 @@ dialog::backdrop{background:#1d232a99}
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
       <details class="lg-demo"><summary>Cuentas de prueba del piloto</summary><div id="demo-cuentas"></div></details>
-      <p class="lg-note">Versión piloto 9 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 10 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
 <footer><div class="wrap">Atlas Renewable Energy · Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</div></footer>
-<dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
-<script src="acceso.js?v=9"></script>
-<script src="datos.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><div id="dlg-b"></div><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
+<script src="acceso.js?v=10"></script>
+<script src="datos.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

@@ -173,23 +173,73 @@
         <span class="dato"><b>${totalSub(c, k)}</b><span>${c.docs[k].length} documentos</span></span>
         <span class="ir">Abrir carpeta →</span></a>`).join('')}</div></div></section>`;
   }
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const CAMPO = { co2: 'co2', consumo: 'mwh', ahorro: 'ahorro' };
+  // Barras con etiquetas propias: pares [etiqueta, valor]
+  const barrasP = (pares, color, fmt) => {
+    const max = Math.max(...pares.map(p => p[1]));
+    return `<div class="bars" style="grid-template-columns:repeat(${pares.length},minmax(0,1fr))">${pares.map(([l, v]) => `<div class="bar" title="${esc(l)}: ${fmt(v)}"><small>${fmt(v)}</small><i style="height:${(v / max) * 80}%;background:${color}"></i><em>${esc(l)}</em></div>`).join('')}</div>`;
+  };
   function vistaSub(c, k) {
-    const x = SUB[k], serie = c[x.serie], f = fmtSub(k);
-    const ult = serie[11], prev = serie[10], cambio = Math.round(((ult - prev) / prev) * 100);
-    const prom = suma(serie) / 12;
-    const extra = k === 'ahorro' ? `Cifras en millones de pesos. Precio PPA de ejemplo ${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.`
+    const x = SUB[k], h = c.historia, campo = CAMPO[k];
+    const uni = k === 'co2' ? 't' : 'MWh';
+    const val = v => k === 'ahorro' ? mm(v) : `${num(v)} ${uni}`;
+    const corto = k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 0 })) : num;
+    const total = suma(h.map(r => r[campo]));
+    const anios = [...new Set(h.map(r => r.y))].map(y => { const rs = h.filter(r => r.y === y); return { y, meses: rs.length, mwh: suma(rs.map(r => r.mwh)), v: suma(rs.map(r => r[campo])) }; });
+    const llenos = anios.filter(a => a.meses === 12);
+    const mejor = [...(llenos.length ? llenos : anios)].sort((p, q) => q.v - p.v)[0];
+    const seis = h.slice(-6), ult = h.at(-1), prev = h.at(-2);
+    const pct = (a, b) => Math.round(((a - b) / b) * 100);
+    const cambio = pct(ult[campo], prev[campo]);
+    const desde = `${MES[h[0].m - 1]} ${h[0].y}`;
+    const modo = st.graf || '6m';
+    const pares = modo === '6m' ? seis.map(r => [`${MES[r.m - 1]} ${String(r.y).slice(2)}`, r[campo]]) : anios.map(a => [a.meses < 12 ? `${a.y}*` : String(a.y), a.v]);
+    const max6 = Math.max(...seis.map(r => r[campo])), maxA = Math.max(...anios.map(a => a.v));
+    const extra = k === 'ahorro' ? `Cifras del gráfico en millones de pesos. Precio PPA de ejemplo ${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.`
       : k === 'co2' ? `Calculado con un factor de ejemplo de ${String(F.FACTOR_CO2).replace('.', ',')} t de CO2 por MWh.` : 'Energía medida en el punto de suministro.';
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', c.codigo + '-energia'], [x.titulo, '']], volver: ['Energía y Finanzas', c.codigo + '-energia'], titulo: x.titulo, texto: x.texto }) +
+    const varTag = v => `<span class="var ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}&nbsp;%</span>`;
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', c.codigo + '-energia'], [x.titulo, '']], volver: ['Energía y Finanzas', c.codigo + '-energia'], titulo: x.titulo, texto: `${x.texto} Desde ${desde}, cuando comenzó tu contrato.` })
+        .replace('</a></div>', `</a><button class="btn pri" id="ver-docs">${x.docs} (${c.docs[k].length})</button></div>`) +
       cifras([
-        [`Total ${F.periodo}`, totalSub(c, k)],
-        ['Promedio mensual', k === 'ahorro' ? mm(prom) : num(prom) + ' ' + x.unidad],
-        [`Último mes (${F.meses[11]})`, k === 'ahorro' ? mm(ult) : num(ult) + ' ' + x.unidad, `${cambio >= 0 ? '+' : ''}${cambio}&nbsp;% frente a ${F.meses[10]}`]
-      ]) + `
+        [`${x.titulo}, total como cliente`, val(total), `desde ${desde} · ${h.length} meses`],
+        ['Promedio por año', val((total / h.length) * 12)],
+        ['Mejor año', val(mejor.v), String(mejor.y)],
+        [`Último mes (${MES[ult.m - 1]} ${ult.y})`, val(ult[campo]), `${cambio >= 0 ? '+' : ''}${cambio}&nbsp;% frente a ${MES[prev.m - 1]}`]
+      ]).replace('class="cifras"', `class="cifras" style="--c:${x.color}"`) + `
       <section><div class="wrap dos">
-        <div class="panel graf"><h3 style="margin:0;font-size:17px;font-weight:600">Mes a mes, dic 2025 a nov 2026</h3>${barras(serie, x.color, f)}<p class="nota">${extra}</p></div>
-        <div class="panel"><div class="cab"><h3>${x.docs}</h3><span class="tag gris">${c.docs[k].length}</span></div>${docsHTML(c.docs[k])}</div>
-      </div></section>`;
-    document.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => abrir(c.docs[k][+b.dataset.doc].nombre));
+        <div class="panel graf">
+          <div class="chart-top"><h3 style="margin:0;font-size:18px;font-weight:600">${modo === '6m' ? 'Mes a mes' : `Por año, desde ${h[0].y}`}</h3>
+            <div class="seg" role="group" aria-label="Periodo del gráfico"><button data-graf="6m" class="${modo === '6m' ? 'on' : ''}">Últimos 6 meses</button><button data-graf="todo" class="${modo === 'todo' ? 'on' : ''}">Todo el contrato</button></div></div>
+          ${barrasP(pares, x.color, corto)}
+          <p class="nota">${extra}${modo === 'todo' && anios.some(a => a.meses < 12) ? ' * Año con menos de 12 meses como cliente.' : ''}</p>
+        </div>
+        <div class="panel viva" style="--c:${x.color}">
+          <div class="cab"><h3>Últimos 6 meses</h3><span class="tag gris">${uni === 't' ? 't CO2' : k === 'ahorro' ? 'CLP' : 'MWh'}</span></div>
+          <div class="filas">${seis.slice().reverse().map((r, i, arr) => { const p = h[h.length - 2 - i]; return `
+            <div class="fila6"><b>${MES[r.m - 1]} ${r.y}</b><span class="mbar"><i style="width:${(r[campo] / max6) * 100}%"></i></span><span class="v">${val(r[campo])}</span>${p ? varTag(pct(r[campo], p[campo])) : '<span></span>'}</div>`; }).join('')}</div>
+        </div>
+      </div></section>
+      <section style="padding-top:0"><div class="wrap"><div class="panel viva" style="--c:${x.color}">
+        <div class="cab"><h3>Total por año</h3><span class="small" style="color:var(--mut);font-size:14px">desde ${desde}</span></div>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Año</th><th class="n">Meses como cliente</th>${k !== 'consumo' ? '<th class="n">Energía (MWh)</th>' : ''}<th class="n">${x.titulo}</th><th style="width:30%"></th></tr></thead>
+          <tbody>${anios.map(a => `<tr><td><b>${a.y}</b></td><td class="n">${a.meses}</td>${k !== 'consumo' ? `<td class="n">${num(a.mwh)}</td>` : ''}<td class="n"><b>${val(a.v)}</b></td><td><span class="mbar"><i style="width:${(a.v / maxA) * 100}%"></i></span></td></tr>`).join('')}
+            <tr class="total"><td><b>Total</b></td><td class="n"><b>${h.length}</b></td>${k !== 'consumo' ? `<td class="n"><b>${num(suma(h.map(r => r.mwh)))}</b></td>` : ''}<td class="n"><b>${val(total)}</b></td><td></td></tr></tbody>
+        </table></div>
+      </div></div></section>`;
+    document.querySelectorAll('[data-graf]').forEach(b => b.onclick = () => { st.graf = b.dataset.graf; vistaSub(c, k); });
+    $('ver-docs').onclick = () => abrirDocs(x.docs, c.docs[k]);
+  }
+
+  // Documentos en una ventana aparte, con tabla para ver y descargar
+  function abrirDocs(titulo, docs) {
+    $('dlg').classList.add('ancho');
+    $('dlg-t').textContent = titulo;
+    $('dlg-p').textContent = `${docs.length} documentos, del más reciente al más antiguo.`;
+    $('dlg-b').innerHTML = `<div class="scroll dlg-tabla"><table class="stack"><thead><tr><th>Documento</th><th>Periodo</th><th>Publicado</th><th></th></tr></thead><tbody>${docs.map((d, i) => `<tr><td>${pdf()}<b>${esc(d.nombre)}</b></td><td>${esc(d.periodo)}</td><td>${fecha(d.fecha)}</td><td class="acc"><button class="btn" data-dv="${i}">Ver</button><button class="btn pri" data-dd="${i}">Descargar</button></td></tr>`).join('')}</tbody></table></div><p class="nota" id="dlg-aviso" hidden>En el piloto los documentos son de ejemplo. Con SharePoint conectado, este botón abrirá o descargará el PDF original.</p>`;
+    $('dlg-b').querySelectorAll('[data-dv],[data-dd]').forEach(b => b.onclick = () => { $('dlg-aviso').hidden = false; });
+    if (!$('dlg').open) $('dlg').showModal();
   }
 
   /* ---------- Facturas ---------- */
@@ -234,6 +284,7 @@
   }
 
   function abrir(nombre) {
+    $('dlg').classList.remove('ancho'); $('dlg-b').innerHTML = '';
     $('dlg-t').textContent = nombre;
     $('dlg-p').textContent = 'En el piloto los documentos son de ejemplo. Cuando se conecte SharePoint, este botón abrirá el PDF original desde la carpeta del cliente.';
     $('dlg').showModal();

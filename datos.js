@@ -64,7 +64,7 @@
     const contratos = [];
     const nPPA = rnd() < 0.8 ? 1 : 2;
     for (let j = 1; j <= nPPA; j++) {
-      const ini = entre(2019, 2024), mi = entre(1, 12), plazo = pick([5, 8, 10, 12, 15]);
+      const ini = entre(2021, 2024), mi = entre(1, 12), plazo = pick([5, 8, 10, 12, 15]);
       const ppa = {
         id: `PPA-${n3}-${j}`, tipo: 'PPA', planta: pick(plantas),
         firma: `${ini}-${dd(mi)}-${dd(entre(1, 28))}`, inicio: `${ini}-${dd(mi)}-01`, termino: `${ini + plazo}-12-31`, plazo,
@@ -92,10 +92,6 @@
       };
     }).reverse();
 
-    // Documentos de Energía y Finanzas
-    const docsCo2 = ['T4 2025', 'T1 2026', 'T2 2026', 'T3 2026'].map((t, k) => ({ nombre: `Certificado CO2 evitado ${t}`, periodo: t, fecha: ['2026-01-20', '2026-04-20', '2026-07-20', '2026-10-20'][k] })).reverse();
-    const docsConsumo = meses.map((m, k) => ({ nombre: `Reporte de consumo ${periodo(k)}`, periodo: periodo(k), fecha: `2026-${dd(k + 1)}-10` })).reverse();
-    const docsAhorro = ['T4 2025', 'T1 2026', 'T2 2026', 'T3 2026'].map((t, k) => ({ nombre: `Informe de ahorro ${t}`, periodo: t, fecha: ['2026-01-25', '2026-04-25', '2026-07-25', '2026-10-25'][k] })).reverse();
 
     // Certificados I-REC: solo para clientes que los pidieron (condición ajustable)
     const irec = rnd() < 0.4;
@@ -106,12 +102,33 @@
     })).reverse() : [];
 
     const slug = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+    // Historial mensual desde el inicio del primer contrato hasta nov 2026.
+    // Los últimos 12 meses coinciden con las series de arriba. Usa su propio generador para no alterar el resto.
+    const r2 = (() => { let t = i * 7919 + 17; return () => ((t = (t * 48271) % 2147483647) / 2147483647); })();
+    const [yi, mi] = contratos.map(p => p.inicio).sort()[0].split('-').map(Number);
+    const historia = [];
+    for (let y = yi, m = mi; y < 2026 || (y === 2026 && m <= 11); m === 12 ? (y++, m = 1) : m++) {
+      const idx = (y - 2025) * 12 + m - 12; // dic 2025 -> 0 ... nov 2026 -> 11
+      const mwh = idx >= 0 ? consumo[idx] : Math.round(base * (0.86 + 0.03 * (y - yi)) * (1 + 0.15 * Math.cos(((m % 12) / 12) * 2 * Math.PI - 0.5)) * (0.92 + r2() * 0.16));
+      historia.push({ y, m, mwh, co2: Math.round(mwh * FACTOR_CO2), ahorro: idx >= 0 ? ahorro[idx] : Math.round((mwh * (tarifaRef - precio)) / 1000) * 1000 });
+    }
+    // Documentos: certificados e informes por trimestre completo, reportes de consumo por mes
+    const trims = [];
+    historia.forEach(h => { const t = `T${Math.ceil(h.m / 3)} ${h.y}`; const q = trims.find(x => x.t === t); q ? q.n++ : trims.push({ t, n: 1, y: h.y, q: Math.ceil(h.m / 3) }); });
+    const pub = (q, dia) => { const mm = q.q * 3 + 1; return mm > 12 ? `${q.y + 1}-01-${dia}` : `${q.y}-${dd(mm)}-${dia}`; };
+    const completos = trims.filter(q => q.n === 3);
+    const docsH = {
+      co2: completos.map(q => ({ nombre: `Certificado CO2 evitado ${q.t}`, periodo: q.t, fecha: pub(q, '20') })).reverse(),
+      ahorro: completos.map(q => ({ nombre: `Informe de ahorro ${q.t}`, periodo: q.t, fecha: pub(q, '25') })).reverse(),
+      consumo: historia.map(h => ({ nombre: `Reporte de consumo ${meses[h.m % 12]} ${h.y}`, periodo: `${meses[h.m % 12]} ${h.y}`, fecha: h.m === 12 ? `${h.y + 1}-01-10` : `${h.y}-${dd(h.m + 1)}-10` })).reverse()
+    };
+
     lista.push({
       codigo, nombre: `${nombre} ${pick(sociedad)}`, correo: `contacto@${slug}.cl`,
       rut: `${entre(76, 99)}.${entre(100, 999)}.${entre(100, 999)}-${pick('0123456789K')}`,
       region: pick(regiones), ejecutivo: pick(ejecutivos), precio, tarifaRef,
       contratos, consumo, co2, ahorro, facturas, irec, certIrec,
-      docs: { co2: docsCo2, consumo: docsConsumo, ahorro: docsAhorro }
+      docs: docsH, historia
     });
   }
 
