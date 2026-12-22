@@ -22,7 +22,7 @@ button,input,select{font:inherit;color:inherit}
 .top{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 8px rgba(29,35,42,.08);position:sticky;top:0;z-index:10}
 .top .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
 .marca{display:flex;align-items:center;gap:12px;text-decoration:none}
-.marca img{height:40px;width:auto;display:block}
+.marca img{height:46px;width:auto;display:block}
 .marca span{font-size:15px;color:var(--mut);padding-left:12px;border-left:1px solid var(--line)}
 .top .usr{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mut)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;text-decoration:none;font-weight:600;font-size:15px;color:var(--ink)}
@@ -33,7 +33,7 @@ button,input,select{font:inherit;color:inherit}
 .volver svg{width:18px;height:18px}
 /* Banda con la marca */
 .hero{position:relative;overflow:hidden;background:linear-gradient(115deg,var(--sun1) 0%,#fbab0f 50%,var(--sun2) 100%);color:var(--ink)}
-.hero::after{content:"";position:absolute;right:-40px;top:50%;width:min(46vw,520px);aspect-ratio:446/300;transform:translateY(-50%);background:url(img/logo-atlas-blanco.png) center/contain no-repeat;opacity:.28;pointer-events:none}
+.hero::after{content:"";position:absolute;right:-40px;top:50%;width:min(46vw,520px);aspect-ratio:531/191;transform:translateY(-50%);background:url(img/logo-acierta-blanco.png) center/contain no-repeat;opacity:.28;pointer-events:none}
 .hero .wrap{position:relative;z-index:1;padding-top:clamp(28px,4vw,52px);padding-bottom:calc(clamp(28px,4vw,52px) + 34px)}
 @media(max-width:700px){.hero::after{width:70vw;top:auto;bottom:-30px;right:-60px;transform:none;opacity:.18}}
 .hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;font-weight:600;letter-spacing:-.015em;margin:6px 0 8px;max-width:20em}
@@ -225,14 +225,14 @@ dialog::backdrop{background:#1d232a99}
 <body>
 <div class="simula" id="simula" hidden><div class="wrap"><span id="simula-txt"></span><button id="simula-salir">Volver a la vista Atlas</button></div></div>
 <header class="top"><div class="wrap">
-  <a class="marca" href="#clientes" id="logo"><img src="img/logo-atlas-oscuro.png" alt="Atlas Renewable Energy"><span>Portal de clientes</span></a>
+  <a class="marca" href="#clientes" id="logo"><img src="img/logo-acierta.png" alt="Acierta by Atlas"><span>Portal de clientes</span></a>
   <div class="usr"><span class="correo" id="usr-correo"></span><button class="btn" id="cerrar-sesion">Cerrar sesión</button></div>
 </div></header>
 <section id="login" hidden>
   <div class="lg-shade"></div>
   <div class="lg-inner">
     <div class="lg-side">
-      <div class="lg-brand"><img src="img/logo-atlas-blanco.png" alt="Atlas Renewable Energy" style="height:44px;width:auto;vertical-align:middle"> <span>Portal de clientes</span></div>
+      <div class="lg-brand"><img src="img/logo-acierta-claro.png" alt="Acierta by Atlas" style="height:60px;width:auto;vertical-align:middle"> <span>Portal de clientes</span></div>
       <p class="lg-lead" id="frase">Tu realidad como cliente al alcance de un solo click.</p>
     </div>
     <form id="f-login" class="lg-card" novalidate>
@@ -248,17 +248,17 @@ dialog::backdrop{background:#1d232a99}
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
       <details class="lg-demo"><summary>Cuentas de prueba del piloto</summary><div id="demo-cuentas"></div></details>
-      <p class="lg-note">Versión piloto 16 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 17 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
 <footer><div class="wrap">Atlas Renewable Energy · Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><div id="dlg-b"></div><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
-<script src="config.js?v=16"></script>
-<script src="modelo.js?v=16"></script>
-<script src="datos.js?v=16"></script>
-<script src="graficos.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="modelo.js?v=17"></script>
+<script src="datos.js?v=17"></script>
+<script src="graficos.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
