@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
-  <path d="M20 112 L78 46 L104 76 L132 36 L220 112 Z" fill="#1f6f8b"/>
-  <path d="M132 36 L148 56 L140 54 L132 62 L124 52 L116 56 Z" fill="#fff"/>
-  <path d="M78 46 L88 58 L80 56 L74 62 L70 55 Z" fill="#fff"/>
-  <rect x="20" y="112" width="200" height="6" rx="3" fill="#e2a227"/>
-  <text x="120" y="140" text-anchor="middle" font-family="Georgia,serif" font-size="24" font-weight="700" fill="#1f3b4d">Cerro Alto</text>
-  <text x="120" y="156" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" letter-spacing="3" fill="#1f6f8b">SUPERMERCADOS</text>
-</svg>
