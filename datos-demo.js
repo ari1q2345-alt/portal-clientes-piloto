@@ -120,6 +120,10 @@
     });
   }
 
+  // Logo propio de algunos clientes (ficticios): se muestra en el círculo de la banda superior.
+  const LOGOS = { 'c-001': 'img/clientes/c-001.svg' };
+  lista.forEach(c => { if (LOGOS[c.codigo]) c.logo = LOGOS[c.codigo]; });
+
   globalThis.DatosDemo = {
     clientes: () => lista,
     cliente: codigo => lista.find(c => c.codigo === codigo) || null,

@@ -46,7 +46,7 @@ window.Graf = (() => {
   function mapa(o, W) {
     const d = o.datos, g = o.g;
     const anios = [...new Set(d.map(x => x.y))];
-    const ancho = W >= 560, lw = ancho ? 54 : 40, rw = ancho ? 112 : 0, gap = ancho ? 7 : 3;
+    const ancho = W >= 560, lw = ancho ? 54 : 40, rw = ancho ? 132 : 0, gap = ancho ? 7 : 3;
     const cw = Math.min(84, (W - lw - rw - gap * 11) / 12), cel = Math.min(cw, 52), H = 30 + anios.length * (cel + gap);
     const vals = d.map(x => x.v), vmin = Math.min(...vals), vmax = Math.max(...vals), ult = d.length - 1;
     const im = vals.indexOf(vmax);
@@ -63,7 +63,7 @@ window.Graf = (() => {
         const t = vmax > vmin ? (d[i].v - vmin) / (vmax - vmin) : 1, c = escala(g, t);
         pos[i] = [xx + cw / 2, yy];
         s += `<g class="gc" data-i="${i}" style="--i:${f * 12 + m}"><rect x="${xx}" y="${yy}" width="${cw}" height="${cel}" rx="${cel * 0.24}" fill="${c}" class="cel${i === im ? ' mejor' : ''}"/>
-          ${cw >= 40 ? `<text x="${xx + cw / 2}" y="${yy + cel / 2 + 4}" class="cv" fill="${luz(c) > 0.6 ? '#3c3c3c' : '#fff'}">${o.fmt(d[i].v)}</text>` : ''}</g>`;
+          ${cw >= 40 ? (tx => `<text x="${xx + cw / 2}" y="${yy + cel / 2 + 4}" class="cv" font-size="${Math.max(9, Math.min(12, (cw - 6) / (tx.length * 0.6))).toFixed(1)}" fill="${luz(c) > 0.6 ? '#3c3c3c' : '#fff'}">${tx}</text>`)(o.fmt(d[i].v)) : ''}</g>`;
         if (i === ult) s += `<circle cx="${xx + cw - 4}" cy="${yy + 4}" r="8" fill="${g[1]}" class="pulso"/><circle cx="${xx + cw - 4}" cy="${yy + 4}" r="4.5" fill="${g[1]}" stroke="#fff" stroke-width="2"/>`;
       }
       if (rw) s += `<text x="${W}" y="${yy + cel / 2 + 5}" class="mt">${o.fmtCorto(d.filter(x => x.y === y).reduce((a, x) => a + x.v, 0))}</text>`;

@@ -17,9 +17,9 @@
   const ficticio = t => window.PORTAL_CONFIG.datosFicticios ? t : ''; // avisos que solo aplican a datos de ejemplo
   const $ = id => document.getElementById(id);
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const num = n => Math.round(n).toLocaleString('es-CL');
+  const num = n => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 3 }); // exacto: no se redondea a entero
   const clp = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('es-CL');
-  const mm = n => (n < 0 ? '-$' : '$') + (Math.abs(n) / 1e6).toLocaleString('es-CL', { maximumFractionDigits: Math.abs(n) >= 1e9 ? 0 : 1 }) + ' MM';
+  const mm = n => clp(n); // montos siempre al peso: un cliente no debe ver cifras redondeadas
   const fecha = f => { const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const st = { q: '', region: '', orden: 'nombre', estadoFac: 'Todas' };
 
@@ -43,11 +43,12 @@
   const pdf = () => '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M3 1h16l9 9v24a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="#cfd3d8" stroke-width="1.4"/><path d="M19 1v9h9" fill="none" stroke="#cfd3d8" stroke-width="1.4"/><rect x="0" y="20" width="22" height="10" rx="1.5" fill="#d0461a"/><text x="11" y="27.6" font-size="7.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">PDF</text></svg>';
 
   // Cabecera con la marca: migas, botón Volver propio, título
+  let logoHero = ''; // logo del cliente que se está viendo; sin logo se muestra la foto
   function hero({ migas = [], volver, titulo, texto = '', g }) {
     const m = migas.length ? `<nav class="miga" aria-label="Ruta">${migas.map((x, i) => i < migas.length - 1 ? `<a href="#${x[1]}">${esc(x[0])}</a><i>/</i>` : `<span>${esc(x[0])}</span>`).join('')}</nav>` : '';
     const v = volver ? `<div class="acciones"><a class="btn volver" href="#${volver[1]}">${ICO.volver}Volver a ${esc(volver[0])}</a></div>` : '';
     const gr = g ? ` style="--g:linear-gradient(90deg,${g[0]},${g[1]})"` : '';
-    return `<div class="hero"${gr}><div class="hero-orn" aria-hidden="true"><span class="foto"></span></div><div class="wrap">${v}${m}<h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div></div>`;
+    return `<div class="hero"${gr}><div class="hero-orn" aria-hidden="true">${logoHero ? `<span class="foto con-logo"><img src="${esc(logoHero)}" alt=""></span>` : '<span class="foto"></span>'}</div><div class="wrap">${v}${m}<h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div></div>`;
   }
   const cifras = arr => `<div class="wrap"><div class="cifras">${arr.map(c => `<div class="cifra"><span>${c[0]}</span><b>${c[1]}</b>${c[2] ? `<small>${c[2]}</small>` : ''}</div>`).join('')}</div></div>`;
 
@@ -62,7 +63,7 @@
     $('app').innerHTML = hero({ titulo: 'Vista global de clientes', texto: `Resumen de ${todos.length} clientes en ${PERIODO}. Elige un cliente para ver su portal tal como lo ve él.` }) +
       cifras([
         ['Clientes activos', num(todos.length), `${num(S('nPPA'))} PPA · ${num(todos.filter(c => c.irec).length)} con I-REC`],
-        ['Energía suministrada', num(S('mwh') / 1000) + ' GWh', PERIODO],
+        ['Energía suministrada', num(S('mwh')) + ' MWh', PERIODO],
         ['CO2 evitado', num(S('tco2')) + ' t', PERIODO],
         ['Ahorro de los clientes', mm(S('ahorroTotal')), 'frente a tarifa de referencia'],
         ...(todos.some(c => c.conEstadoPago) ? [['Facturas por pagar', num(S('porPagar')), mm(S('montoPorPagar')) + ' en total']] : [])
@@ -187,7 +188,6 @@
   }
 
   /* ---------- Energía y Finanzas ---------- */
-  const fmtSub = k => k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: v < 1e7 ? 1 : 0 })) : num;
   const totalSub = (c, k) => { const T = histTot(c); if (!T.n) return k === 'ahorro' ? mm(c.ahorroTotal) : k === 'co2' ? num(c.tco2) + ' t' : num(c.mwh) + ' MWh'; return k === 'ahorro' ? mm(T.ahorro) : k === 'co2' ? num(T.co2) + ' t' : num(T.mwh) + ' MWh'; };
   function vistaEnergia(c) {
     $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: volverCli(c), titulo: 'Energía y Finanzas', texto: `Tres carpetas con tus resultados y sus documentos de respaldo. Las cifras son el total como cliente (${histTot(c).desde}); los cuadros muestran los últimos 12 meses: más grande, más alto el mes.` }) + `
@@ -212,7 +212,7 @@
     }
     const uni = k === 'co2' ? 't' : 'MWh';
     const val = v => k === 'ahorro' ? mm(v) : `${num(v)} ${uni}`;
-    const corto = k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 0 })) : num;
+    const corto = k === 'ahorro' ? clp : num;
     const total = suma(h.map(r => r[campo]));
     const anios = [...new Set(h.map(r => r.y))].map(y => { const rs = h.filter(r => r.y === y); return { y, meses: rs.length, mwh: suma(rs.map(r => r.mwh)), v: suma(rs.map(r => r[campo])) }; });
     const llenos = anios.filter(a => a.meses === 12);
@@ -226,7 +226,7 @@
       ? seis.map(r => ({ l: MES[r.m - 1], v: r[campo], tip: `${MES[r.m - 1]} ${r.y}`, y: r.y, m: r.m }))
       : h.map(r => ({ l: MES[r.m - 1], v: r[campo], tip: `${MES[r.m - 1]} ${r.y}`, y: r.y, m: r.m }));
     const max6 = Math.max(...seis.map(r => r[campo])), maxA = Math.max(...anios.map(a => a.v));
-    const extra = k === 'ahorro' ? `Cifras de cada mes en millones de pesos. ${c.precio && c.tarifaRef ? `Precio PPA ${ficticio('de ejemplo ')}${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.` : ''}`
+    const extra = k === 'ahorro' ? `Montos exactos en pesos, sin redondeo. ${c.precio && c.tarifaRef ? `Precio PPA ${ficticio('de ejemplo ')}${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.` : ''}`
       : k === 'co2' ? (c.factorCO2 ? `Calculado con un factor ${ficticio('de ejemplo ')}de ${String(c.factorCO2).replace('.', ',')} t de CO2 por MWh.` : '') : 'Energía medida en el punto de suministro.';
     const s6 = suma(seis.map(r => r[campo])), a6 = h.length >= 18 ? suma(h.slice(-18, -12).map(r => r[campo])) : 0, v6 = a6 > 0 ? pct(s6, a6) : null;
     const resumenG = modo === '6m'
@@ -352,6 +352,7 @@
     const espera = setTimeout(() => { if (t === turno) $('app').innerHTML = '<div class="wrap estado" role="status">Cargando…</div>'; }, 250);
     try {
       const c = m && await F.cliente(m[1]);
+      logoHero = c?.logo || '';
       const todos = !c && esAtlas() ? await F.clientes() : null;
       if (t !== turno) return;
       clearTimeout(espera);

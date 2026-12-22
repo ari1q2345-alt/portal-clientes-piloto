@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light;--bg:#e8e8e8;--card:#fff;--ink:#3c3c3c;--mut:#6b6b6b;--gris:#7F7F7F;--line:#dadada;--soft:#f5f5f5;--sombra:0 2px 4px rgba(0,0,0,.06),0 10px 30px rgba(0,0,0,.09);
+:root{color-scheme:light;--bg:#d3d3d3;--card:#fff;--ink:#3c3c3c;--mut:#5f5f5f;--gris:#7F7F7F;--line:#c9c9c9;--soft:#f2f2f2;--sombra:0 1px 3px rgba(0,0,0,.14),0 10px 28px rgba(0,0,0,.14);
  --sun1:#F3C300;--sun2:#FF671D;--act:#d4500f;--en:#FF671D;--co2:#18A223;--ah:#0071E9;--warn:#b54708;--ok:#18A223;
  --g-sol:linear-gradient(90deg,#F3C300,#FF671D);--g-verde:linear-gradient(90deg,#6ED42B,#18A223);--g-azul:linear-gradient(90deg,#0CB5FF,#0071E9);--g:var(--g-sol);--rad:22px}
 *{box-sizing:border-box;min-width:0}
@@ -262,10 +262,11 @@ h2{font-weight:300;font-size:clamp(24px,2.6vw,30px)}
 .btn.pri::after{content:"→";margin-left:2px}
 #dlg-c::after,.volver::after{content:none}
 /* Banda superior: blanca, título con degradado, foto en círculo y anillos (ornamento estilo 4) */
-.hero{background:#fff;color:var(--ink)}
+.hero{background:#fff;color:var(--ink);border-bottom:1px solid #bdbdbd}
 .hero::after{content:none}
 .hero-orn{position:absolute;right:max(3vw,calc((100vw - 1240px)/2 - 40px));top:50%;transform:translateY(-46%);width:clamp(200px,22vw,280px);aspect-ratio:1;pointer-events:none}
 .hero-orn::before{content:"";position:absolute;inset:-14%;background:url(img/anillo.svg) center/contain no-repeat;transform:translate(9%,4%)}
+.hero-orn .foto.con-logo{background:#fff;display:grid;place-items:center;border:1px solid #e6e6e6}.hero-orn .foto.con-logo img{width:64%;height:64%;object-fit:contain}
 .hero-orn .foto{position:absolute;inset:0;border-radius:50%;background:url(img/fondo.jpg) 60% 60%/cover;box-shadow:0 14px 40px rgba(0,0,0,.14)}
 .hero::before{content:"";position:absolute;right:-120px;bottom:-160px;width:460px;height:460px;background:url(img/ornamento.svg) center/contain no-repeat;opacity:.9;pointer-events:none}
 .hero h1{font-weight:400;font-size:clamp(32px,4.4vw,52px);letter-spacing:-.02em;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;max-width:min(17em,calc(100% - 300px));padding-bottom:.08em}
@@ -278,7 +279,7 @@ h2{font-weight:300;font-size:clamp(24px,2.6vw,30px)}
 @media(max-width:900px){.hero-orn{width:150px;right:-30px;top:18px;transform:none;opacity:.95}.hero h1,.hero p{max-width:100%}.hero h1{padding-right:110px}.hero::before{width:300px;height:300px;right:-110px;bottom:-130px}}
 @media(max-width:600px){.hero-orn{width:110px;right:-26px}.hero h1{padding-right:70px}}
 /* Cifras y paneles: blancos, esquinas amplias, sombra suave */
-.cifra,.panel,.sec{border-radius:var(--rad);border-color:#e2e2e2}
+.cifra,.panel,.sec{border-radius:var(--rad);border-color:#bdbdbd}
 .cifra b{font-weight:600;letter-spacing:-.02em}
 .cifra span{font-weight:500}
 .cifras .cifra:first-child{border-top:4px solid transparent;border-image:var(--g) 1;border-image-slice:1}
@@ -289,7 +290,7 @@ h2{font-weight:300;font-size:clamp(24px,2.6vw,30px)}
 .sec{position:relative;overflow:hidden}
 .sec::after{content:"";position:absolute;right:-70px;bottom:-70px;width:150px;height:150px;background:url(img/ornamento.svg) center/contain no-repeat;opacity:.55;pointer-events:none;transition:opacity .2s}
 .sec:hover::after{opacity:1}
-.sec:hover{border-color:#e2e2e2;box-shadow:0 14px 36px rgba(0,0,0,.13)}
+.sec:hover{border-color:#a8a8a8;box-shadow:0 14px 36px rgba(0,0,0,.13)}
 .sec .ico{border-radius:50%;width:52px;height:52px}
 .sec .ico svg{width:26px;height:26px}
 .sec h3{font-size:20px;font-weight:500}
@@ -311,7 +312,7 @@ th{background:var(--soft);color:var(--gris);font-weight:600;letter-spacing:.01em
 .track i{background:var(--g-sol)}
 tr.fila:hover td{background:#fff7ef}
 table:not(#lista) tbody tr:nth-child(even) td{background:#fafafa}
-.panel:has(#lista){background:#f1f1f1}
+.panel:has(#lista){background:#e6e6e6}
 #lista tbody tr:hover td{background:#fffaf4;border-block-color:#ffc9a6}
 #lista tbody tr:hover td:last-child{border-right-color:#ffc9a6}
 .tag{border-radius:999px;padding:3px 10px}
@@ -361,7 +362,7 @@ footer b{color:var(--ink);font-weight:600}
 .graf-c .cel{transition:transform .15s,opacity .2s;transform-box:fill-box;transform-origin:center;cursor:pointer}
 .graf-c .cel.mejor{stroke:var(--ink);stroke-width:2.5}
 .graf-c.foco .gc .cel{opacity:.45}.graf-c.foco .gc.on .cel{opacity:1;transform:scale(1.12)}
-.graf-c .cv{font-size:11.5px;font-weight:700;text-anchor:middle;pointer-events:none;font-variant-numeric:tabular-nums}
+.graf-c .cv{font-weight:700;text-anchor:middle;pointer-events:none;font-variant-numeric:tabular-nums}
 .graf-c .vacia{fill:none;stroke:#dcdcdc;stroke-dasharray:3 3}
 .graf-c .g-ley{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:12.5px;color:var(--mut);margin-top:14px}
 .graf-c .g-ley .esc{width:90px;height:10px;border-radius:999px;border:0}
@@ -407,17 +408,17 @@ footer b{color:var(--ink);font-weight:600}
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
       <details class="lg-demo"><summary>Cuentas de prueba del piloto</summary><div id="demo-cuentas"></div></details>
-      <p class="lg-note">Versión piloto 19 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 20 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
 <footer><div class="wrap"><img src="img/isotipo.png" alt="" class="pie-iso"><span><b>Acierta by Atlas Renewable Energy</b> · aciertaenergia.cl<br>Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</span></div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><div id="dlg-b"></div><button class="btn" id="dlg-c">Cerrar</button></dialog>
-<script src="config.js?v=19"></script>
-<script src="modelo.js?v=19"></script>
-<script src="datos.js?v=19"></script>
-<script src="graficos.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="config.js?v=20"></script>
+<script src="modelo.js?v=20"></script>
+<script src="datos.js?v=20"></script>
+<script src="graficos.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
