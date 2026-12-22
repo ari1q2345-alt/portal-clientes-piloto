@@ -101,12 +101,15 @@
   const esAtlas = () => rol() === 'atlas';
   const migaCli = c => esAtlas() ? [['Todos los clientes', 'clientes'], [c.nombre, c.codigo]] : [['Inicio', c.codigo]];
   const volverCli = c => esAtlas() ? [c.nombre, c.codigo] : ['inicio', c.codigo];
+  // Totales de todo el tiempo como cliente (misma cifra que se ve dentro de cada carpeta)
+  const histTot = c => { const h = c.historia || []; return { mwh: suma(h.map(r => r.mwh)), co2: suma(h.map(r => r.co2)), ahorro: suma(h.map(r => r.ahorro)), desde: h.length ? `desde ${MES[h[0].m - 1]} ${h[0].y}` : PERIODO, n: h.length }; };
   function vistaCliente(c) {
+    const T = histTot(c);
     const ult = c.facturas[0]; // puede no haber: cliente nuevo
     const vig = c.contratos.map(p => p.termino).filter(Boolean).sort().pop();
     const tarjetas = [
       { r: 'contratos', t: 'Contratos', p: 'Tus PPA y sus adendas, con plazos y condiciones.', ico: ICO.contratos, bg: '#fff1e0', col: '#c2410c', d: [`${c.nPPA} PPA · ${c.nAdendas} adenda${c.nAdendas === 1 ? '' : 's'}`, vig ? `Vigente hasta ${fecha(vig)}` : ''] },
-      { r: 'energia', t: 'Energía y Finanzas', p: 'CO2 evitado, consumo de energía y ahorro económico.', ico: ICO.energia, bg: '#fff3dc', col: '#b86e00', d: [`${num(c.mwh)} MWh`, `${mm(c.ahorroTotal)} ahorrados`] },
+      { r: 'energia', t: 'Energía y Finanzas', p: 'CO2 evitado, consumo de energía y ahorro económico.', ico: ICO.energia, bg: '#fff3dc', col: '#b86e00', d: [`${num(T.n ? T.mwh : c.mwh)} MWh`, `${mm(T.n ? T.ahorro : c.ahorroTotal)} ahorrados`] },
       { r: 'facturas', t: 'Facturas', p: 'Todas las facturas de tu empresa, con su estado de pago.', ico: ICO.facturas, bg: '#e6eef5', col: '#1d4f73', d: [`${c.facturas.length} facturas`, c.porPagar ? `${c.porPagar} por pagar` : c.conEstadoPago ? 'Al día' : ''] }
     ];
     // Sección condicional: solo si el cliente pidió certificados I-REC
@@ -114,12 +117,12 @@
     const h = esAtlas()
       ? hero({ migas: migaCli(c), volver: ['todos los clientes', 'clientes'], titulo: esc(c.nombre), texto: `RUT ${esc(c.rut)} · ${esc(c.region)} · Ejecutivo comercial: ${esc(c.ejecutivo)}` })
           .replace('</a></div>', `</a><button class="btn" id="ver-como">Ver como cliente</button></div>`)
-      : hero({ titulo: `Hola, ${esc(c.nombre)}`, texto: `Bienvenido a tu portal. Aquí están tus contratos, tu energía, tus facturas y tus certificados. Tu ejecutivo comercial es ${esc(c.ejecutivo)}.` });
+      : hero({ titulo: `Hola, ${esc(c.nombre)}`, texto: `Bienvenido a tu portal. Aquí están tus contratos, tu energía${c.irec ? ', tus facturas y tus certificados' : ' y tus facturas'}. Tu ejecutivo comercial es ${esc(c.ejecutivo)}.` });
     $('app').innerHTML = h +
       cifras([
-        ['Energía suministrada', num(c.mwh) + ' MWh', PERIODO],
-        ['CO2 evitado', num(c.tco2) + ' t', PERIODO],
-        ['Ahorro económico', mm(c.ahorroTotal), PERIODO],
+        ['Energía suministrada', num(T.n ? T.mwh : c.mwh) + ' MWh', T.desde],
+        ['CO2 evitado', num(T.n ? T.co2 : c.tco2) + ' t', T.desde],
+        ['Ahorro económico', mm(T.n ? T.ahorro : c.ahorroTotal), T.desde],
         ['Última factura', ult ? clp(ult.total) : '–', ult ? esc([ult.periodo, ult.estado?.toLowerCase()].filter(Boolean).join(' · ')) : 'Aún no hay facturas']
       ]) + `
       <section><div class="wrap">
@@ -164,9 +167,9 @@
 
   /* ---------- Energía y Finanzas ---------- */
   const fmtSub = k => k === 'ahorro' ? (v => (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: v < 1e7 ? 1 : 0 })) : num;
-  const totalSub = (c, k) => k === 'ahorro' ? mm(c.ahorroTotal) : k === 'co2' ? num(c.tco2) + ' t' : num(c.mwh) + ' MWh';
+  const totalSub = (c, k) => { const T = histTot(c); if (!T.n) return k === 'ahorro' ? mm(c.ahorroTotal) : k === 'co2' ? num(c.tco2) + ' t' : num(c.mwh) + ' MWh'; return k === 'ahorro' ? mm(T.ahorro) : k === 'co2' ? num(T.co2) + ' t' : num(T.mwh) + ' MWh'; };
   function vistaEnergia(c) {
-    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: volverCli(c), titulo: 'Energía y Finanzas', texto: 'Tres carpetas con tus resultados y sus documentos de respaldo. Los gráficos muestran los últimos 12 meses.' }) + `
+    $('app').innerHTML = hero({ migas: [...migaCli(c), ['Energía y Finanzas', '']], volver: volverCli(c), titulo: 'Energía y Finanzas', texto: `Tres carpetas con tus resultados y sus documentos de respaldo. Las cifras son el total como cliente (${histTot(c).desde}); las curvas muestran los últimos 12 meses.` }) + `
       <section><div class="wrap"><div class="secciones">${Object.entries(SUB).map(([k, x]) => `<a class="sec" href="#${c.codigo}-energia-${k}">
         <span class="ico" style="background:${x.fondo};color:${x.color}">${ICO[k]}</span>
         <span><h3>${x.titulo}</h3><p>${x.texto}</p></span>
@@ -205,6 +208,10 @@
     const max6 = Math.max(...seis.map(r => r[campo])), maxA = Math.max(...anios.map(a => a.v));
     const extra = k === 'ahorro' ? `Cifras del gráfico en millones de pesos. ${c.precio && c.tarifaRef ? `Precio PPA ${ficticio('de ejemplo ')}${clp(c.precio)}/MWh frente a tarifa de referencia ${clp(c.tarifaRef)}/MWh.` : ''}`
       : k === 'co2' ? (c.factorCO2 ? `Calculado con un factor ${ficticio('de ejemplo ')}de ${String(c.factorCO2).replace('.', ',')} t de CO2 por MWh.` : '') : 'Energía medida en el punto de suministro.';
+    const s6 = suma(seis.map(r => r[campo])), a6 = h.length >= 18 ? suma(h.slice(-18, -12).map(r => r[campo])) : 0, v6 = a6 > 0 ? pct(s6, a6) : null;
+    const resumenG = modo === '6m'
+      ? `<p class="g-res" style="--c:${x.color}"><b>${val(s6)}</b> en 6 meses${v6 === null ? '' : ` <span class="var ${v6 >= 0 ? 'up' : 'down'}">${v6 >= 0 ? '▲' : '▼'} ${Math.abs(v6)}&nbsp;%</span> frente a los mismos meses de ${ult.y - 1}`}</p>`
+      : `<p class="g-res" style="--c:${x.color}"><b>${val(total)}</b> en ${h.length} meses como cliente</p>`;
     const varTag = v => v === null ? '<span></span>' : `<span class="var ${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${Math.abs(v)}&nbsp;%</span>`;
     $('app').innerHTML = cabeza(`${x.texto} Desde ${desde}, cuando comenzó tu contrato.`) +
       cifras([
@@ -215,7 +222,7 @@
       ]).replace('class="cifras"', `class="cifras" style="--c:${x.color}"`) + `
       <section><div class="wrap dos">
         <div class="panel graf">
-          <div class="chart-top"><h3 style="margin:0;font-size:18px;font-weight:600">${modo === '6m' ? 'Mes a mes' : `Mes a mes desde ${desde}`}</h3>
+          <div class="chart-top"><div><h3 style="margin:0;font-size:18px;font-weight:600">${modo === '6m' ? 'Mes a mes' : `Mes a mes desde ${desde}`}</h3>${resumenG}</div>
             <div class="seg" role="group" aria-label="Periodo del gráfico"><button data-graf="6m" class="${modo === '6m' ? 'on' : ''}">Últimos 6 meses</button><button data-graf="todo" class="${modo === 'todo' ? 'on' : ''}">Todo el contrato</button></div></div>
           <div class="graf-c" id="g-main"></div>
           <p class="nota">${extra}</p>
@@ -234,7 +241,7 @@
             <tr class="total"><td><b>Total</b></td><td class="n"><b>${h.length}</b></td>${k !== 'consumo' ? `<td class="n"><b>${num(suma(h.map(r => r.mwh)))}</b></td>` : ''}<td class="n"><b>${val(total)}</b></td><td></td></tr></tbody>
         </table></div>
       </div></div></section>`;
-    Graf.montar($('g-main'), { tipo: modo === '6m' ? 'barras' : 'area', datos: datosG, color: x.color, fmt: corto, fmtEje: eje, fmtTip: val, alto: 300 });
+    Graf.montar($('g-main'), { tipo: modo === '6m' ? 'barras' : 'area', datos: datosG, color: x.color, fmt: corto, fmtEje: eje, fmtTip: val, alto: 320, promedio: true });
     document.querySelectorAll('[data-graf]').forEach(b => b.onclick = () => { st.graf = b.dataset.graf; vistaSub(c, k); });
     alAbrirDocs();
   }

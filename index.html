@@ -159,25 +159,49 @@ dialog.ancho{max-width:min(820px,94vw);width:820px}
 .dlg-tabla .acc{white-space:nowrap;text-align:right}.dlg-tabla .acc .btn{min-height:36px;margin-left:6px;padding:0 14px}
 .dlg-tabla thead th{position:sticky;top:0}
 /* Gráficos SVG */
+.g-res{margin:4px 0 0;font-size:14px;color:var(--mut)}.g-res b{color:color-mix(in srgb,var(--c) 80%,#000);font-size:15px}
 .graf-c{position:relative;min-height:80px}
 .graf-c svg{display:block;overflow:visible}
-.graf-c .gl{stroke:#eceef1;stroke-width:1}.graf-c .gl.base{stroke:#d9dde2}
-.graf-c .ya{font-size:12px;fill:#7a828b;text-anchor:end;font-variant-numeric:tabular-nums}
-.graf-c .xl{font-size:12.5px;fill:#5d646c;text-anchor:middle}
-.graf-c .vl{font-size:12.5px;font-weight:600;fill:#5d646c;text-anchor:middle;font-variant-numeric:tabular-nums}.graf-c .vl.fuerte{fill:var(--ink)}
+.graf-c .gl{stroke:#eeece8;stroke-width:1}.graf-c .gl.base{stroke:#d3cec6;stroke-width:1.2}
+.graf-c .ya{font-size:12px;fill:#8a8f95;text-anchor:end;font-variant-numeric:tabular-nums}
+.graf-c .xl{font-size:13px;fill:#6b7178;text-anchor:middle;text-transform:capitalize}.graf-c .xl.fuerte{fill:var(--ink);font-weight:700}
+.graf-c .vl{font-size:13px;font-weight:700;fill:#4b525a;text-anchor:middle;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.graf-c .pil text{stroke:none}
+.graf-c .pil rect{filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}
+.graf-c .pil text{font-size:12.5px;font-weight:700;text-anchor:middle;font-variant-numeric:tabular-nums}
 .graf-c .hit{fill:transparent}
-.graf-c .br{opacity:.45;transition:opacity .15s}.graf-c .gb:hover .br{opacity:.85}
-.graf-c .guia{stroke:#c9ced4;stroke-dasharray:3 3;opacity:0}
-.graf-c .pt{fill:#fff;stroke-width:2.5;opacity:0}
+.graf-c .riel{fill:#f4f2ee}
+.graf-c .br{transition:opacity .2s,filter .2s}
+.graf-c.foco .gb .br{opacity:.55}.graf-c.foco .gb:hover .br{opacity:1}
+.graf-c .gb:hover .riel{fill:#ece8e1}
+.graf-c .franja{fill:rgba(120,100,70,.06)}
+.graf-c .anio{font-size:12.5px;font-weight:700;fill:#8a8f95;text-anchor:middle;letter-spacing:.04em}
+.graf-c .prom{stroke-width:1.5;stroke-dasharray:5 5}
+.graf-c .g-ley{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:6px}.graf-c .g-ley i{width:22px;border-top:2px dashed}.graf-c .g-ley b{color:var(--ink)}
+.graf-c .prom-t{font-size:12px;font-weight:700;text-anchor:start;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.graf-c .guia{stroke:#b9b3a9;stroke-dasharray:3 3;opacity:0}
+.graf-c .pt{fill:#fff;stroke-width:3;opacity:0}
 .graf-c .gp:hover .pt,.graf-c .gp:hover .guia{opacity:1}
-.graf-c .tip{position:absolute;transform:translate(-50%,-100%);background:#1d232a;color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.graf-c .tip b{display:block;font-weight:600;text-transform:capitalize;color:#ffd08a}
+.graf-c .pulso{opacity:.25;transform-box:fill-box;transform-origin:center;animation:pulso 2.4s ease-out infinite}
+@keyframes pulso{0%{transform:scale(.6);opacity:.45}100%{transform:scale(1.9);opacity:0}}
+.graf-c .anima .gb .br{transform-box:fill-box;transform-origin:bottom;animation:crece .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 70ms)}
+.graf-c .anima .gb .vl,.graf-c .anima .pil,.graf-c .anima .prom,.graf-c .anima .prom-t{animation:aparece .4s ease-out .55s both}
+.graf-c .anima .linea{stroke-dasharray:1;animation:traza 1.2s ease-out both}
+.graf-c .anima .relleno{animation:aparece .8s ease-out .4s both}
+@keyframes crece{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes aparece{from{opacity:0}to{opacity:1}}
+@keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.graf-c .tip{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;pointer-events:none;white-space:nowrap;box-shadow:0 10px 28px rgba(29,35,42,.18);display:flex;flex-direction:column;gap:2px;z-index:3}
+.graf-c .tip b{display:flex;align-items:center;gap:7px;font-weight:600;text-transform:capitalize;color:var(--mut);font-size:12.5px}
+.graf-c .tip b i{width:9px;height:9px;border-radius:50%}
+.graf-c .tip .tv{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.graf-c .tip .td{font-size:12px;font-weight:600}.graf-c .tip .td.up{color:#1f7a4a}.graf-c .tip .td.down{color:#b42318}
 /* Pantallas grandes: todo crece en proporción */
 @media(min-width:1680px){body{zoom:1.12}}
 @media(min-width:1900px){body{zoom:1.25}}
 @media(min-width:2300px){body{zoom:1.45}}
 @media(min-width:2800px){body{zoom:1.7}}
-@media(prefers-reduced-motion:reduce){.graf-c .br{transition:none}}
+@media(prefers-reduced-motion:reduce){.graf-c .br{transition:none}.graf-c .anima *,.graf-c .pulso{animation:none!important}}
 .estado{padding-block:56px}.estado p{color:var(--mut)}
 [hidden]{display:none!important}
 .vacio{padding:24px 16px;color:var(--mut)}
@@ -248,17 +272,17 @@ dialog::backdrop{background:#1d232a99}
       <p id="olvide-msg" class="lg-note" hidden>En la versión final recibirás un enlace en tu correo para crear una nueva contraseña. Mientras tanto, contacta a tu ejecutivo de Atlas.</p>
       <hr>
       <details class="lg-demo"><summary>Cuentas de prueba del piloto</summary><div id="demo-cuentas"></div></details>
-      <p class="lg-note">Versión piloto 17 con datos de ejemplo.</p>
+      <p class="lg-note">Versión piloto 18 con datos de ejemplo.</p>
     </form>
   </div>
 </section>
 <main id="app"><div class="wrap" style="padding-block:40px">Cargando…</div></main>
 <footer><div class="wrap">Atlas Renewable Energy · Portal de clientes, versión piloto con datos ficticios. En producción cada cliente entra con su cuenta y solo ve su propia información.</div></footer>
 <dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p" style="color:var(--mut)"></p><div id="dlg-b"></div><button class="btn pri" id="dlg-c">Cerrar</button></dialog>
-<script src="config.js?v=17"></script>
-<script src="modelo.js?v=17"></script>
-<script src="datos.js?v=17"></script>
-<script src="graficos.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="modelo.js?v=18"></script>
+<script src="datos.js?v=18"></script>
+<script src="graficos.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
