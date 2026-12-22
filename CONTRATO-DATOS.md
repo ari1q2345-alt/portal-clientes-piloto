@@ -31,6 +31,7 @@ Lo que la interfaz espera recibir. Si el servidor real cumple esto, las pantalla
 }
 ```
 - Fechas `AAAA-MM-DD`. Montos en pesos, sin formato. `historia` tiene una fila por mes.
+- `logo` es opcional: dirección de una imagen servida por el mismo portal, nunca un enlace directo a SharePoint. Si falta, se muestra la foto.
 - `certIrec` y `docs` van del más nuevo al más antiguo. `historia` y `facturas` se ordenan solas.
 - Las listas pueden venir vacías o faltar: la pantalla muestra "Aún no hay…".
 - `estado` de una factura es opcional (`"Pagada"` o `"Por pagar"`). Sin ese dato, el portal no muestra nada sobre pagos, en vez de suponer una deuda.
