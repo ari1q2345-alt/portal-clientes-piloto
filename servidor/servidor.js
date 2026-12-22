@@ -17,7 +17,7 @@ const { resumen, documentos } = globalThis.Modelo;
 const RAIZ = path.join(__dirname, '..');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg' };
 // Lista cerrada: nada fuera de estos archivos se puede descargar. datos-demo.js y acceso.js quedan fuera a propósito.
-const PUBLICOS = new Set(['index.html', 'app.js', 'datos.js', 'modelo.js', 'graficos.js', 'img/fondo.jpg', 'img/fondo-movil.jpg', 'img/logo-atlas-blanco.png', 'img/logo-atlas-oscuro.png']);
+const PUBLICOS = new Set(['index.html', 'app.js', 'datos.js', 'modelo.js', 'graficos.js', 'img/fondo.jpg', 'img/fondo-movil.jpg', 'img/logo-acierta.png', 'img/logo-acierta-claro.png', 'img/logo-acierta-blanco.png']);
 const CONFIG = "window.PORTAL_CONFIG = { api: '/api', datosFicticios: true };\n";
 const DURACION = 8 * 3600 * 1000;
 const MAX_FALLOS = 5, ESPERA = 10 * 60 * 1000;
