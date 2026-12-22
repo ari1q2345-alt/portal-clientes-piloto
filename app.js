@@ -219,10 +219,13 @@
       const autos = total / AUTO_T_ANIO;
       t = [tile('Equivale a sacar de circulación', `${num(Math.floor(autos))} autos`, `durante un año completo. Referencia: un auto emite ${String(AUTO_T_ANIO).replace('.', ',')} t de CO2 al año (EPA).`), proy, tend];
     } else if (k === 'consumo') {
-      const contr = suma(c.contratos.map(p => p.mwhAnio || 0));
-      const anioC = ult.y, enAnio = suma(h.filter(r => r.y === anioC).map(r => r[campo])), mesesAnio = h.filter(r => r.y === anioC).length;
-      const esperado = contr * mesesAnio / 12;
-      t = [contr ? tile(`Energía de ${anioC} frente a lo contratado`, `${num(enAnio)} MWh`, `de ${num(Math.round(esperado))} MWh esperados a ${MES[ult.m - 1]} (${Math.round((enAnio / esperado) * 100)}&nbsp;%). Contrato: ${num(contr)} MWh al año.`, doble(enAnio, esperado)) : '', proy, tend];
+      // Estaciones del hemisferio sur, sobre todo el contrato. Totales exactos; el promedio mensual permite comparar
+      // estaciones con distinta cantidad de meses.
+      const EST = [['Verano', [12, 1, 2], 'dic a feb'], ['Otoño', [3, 4, 5], 'mar a may'], ['Invierno', [6, 7, 8], 'jun a ago'], ['Primavera', [9, 10, 11], 'sep a nov']];
+      const es = EST.map(([n, ms, r]) => { const rs = h.filter(q => ms.includes(q.m)); const tot = suma(rs.map(q => q[campo])); return { n, r, tot, meses: rs.length, prom: rs.length ? tot / rs.length : 0 }; });
+      const top = Math.max(...es.map(e => e.prom));
+      t = es.filter(e => e.meses).map(e => tile(`${e.n} <small>(${e.r})</small>`, `${num(e.tot)} MWh`,
+        `Promedio ${num(Math.round(e.prom))} MWh por mes, en ${e.meses} meses desde ${MES[h[0].m - 1]} ${h[0].y}.${e.prom === top ? '<br><span class="tag ok" style="margin-top:6px">Temporada más alta</span>' : ''}`, doble(e.prom, top)));
     } else {
       const mwh = suma(h.map(r => r.mwh)), pagado = c.precio ? mwh * c.precio : 0, ref = pagado + total;
       t = [c.precio ? tile('Lo que pagaste frente a la tarifa de referencia', clp(pagado), `con tu PPA, frente a ${clp(ref)} a tarifa de referencia: ${(Math.round((total / ref) * 1000) / 10).toLocaleString('es-CL')}&nbsp;% menos.`, doble(pagado, ref)) : '',
@@ -230,7 +233,7 @@
     }
     t = t.filter(Boolean);
     return t.length ? `<section style="padding-top:0"><div class="wrap"><div class="panel viva" style="--c:${x.color};--g:linear-gradient(90deg,${x.g[0]},${x.g[1]})">
-        <div class="cab"><h3>En perspectiva</h3><span class="small" style="color:var(--mut);font-size:14px">${ficticio('Cifras de ejemplo')}</span></div>
+        <div class="cab"><h3>${k === 'consumo' ? 'Consumo por estación' : 'En perspectiva'}</h3><span class="small" style="color:var(--mut);font-size:14px">${ficticio('Cifras de ejemplo')}</span></div>
         <div class="pvs">${t.join('')}</div></div></div></section>` : '';
   }
   function vistaSub(c, k) {
