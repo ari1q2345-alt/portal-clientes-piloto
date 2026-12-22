@@ -123,6 +123,8 @@
   // Logo propio de algunos clientes (ficticios): se muestra en el círculo de la banda superior.
   const LOGOS = { 'c-001': 'img/clientes/c-001.png' };
   lista.forEach(c => { if (LOGOS[c.codigo]) c.logo = LOGOS[c.codigo]; });
+  // Simulación pedida por ARI: el cliente c-001 se presenta como Canal 13 (datos igual de ficticios).
+  Object.assign(lista[0], { nombre: 'Canal 13 S.A.', correo: 'contacto@canal13.cl' });
 
   globalThis.DatosDemo = {
     clientes: () => lista,
