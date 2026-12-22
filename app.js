@@ -201,6 +201,38 @@
   }
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const CAMPO = { co2: 'co2', consumo: 'mwh', ahorro: 'ahorro' };
+  // "En perspectiva": datos que no están en el gráfico. Estimaciones siempre dichas como tales.
+  const AUTO_T_ANIO = 4.6; // t de CO2 de un auto de pasajeros en un año (referencia EPA de EE.UU.)
+  function perspectiva(c, k, x, h, val) {
+    const campo = CAMPO[k], total = suma(h.map(r => r[campo])), ult = h.at(-1);
+    const u12 = suma(h.slice(-12).map(r => r[campo])), a12 = h.length >= 24 ? suma(h.slice(-24, -12).map(r => r[campo])) : 0;
+    const v12 = a12 > 0 ? Math.round(((u12 - a12) / a12) * 100) : null;
+    const fin = c.contratos.map(p => p.termino).filter(Boolean).sort().pop();
+    const mesesRest = fin ? Math.max(0, (+fin.slice(0, 4) - ult.y) * 12 + (+fin.slice(5, 7) - ult.m)) : 0;
+    const pr = Math.round(total + (u12 / 12) * mesesRest); // proyección: total + ritmo de los últimos 12 meses
+    const tile = (eti, cifra, det, barra) => `<div class="pv"><span class="pv-e">${eti}</span><b class="pv-c">${cifra}</b>${barra || ''}<span class="pv-d">${det}</span></div>`;
+    const doble = (a, b) => `<span class="pv-bar"><i style="width:${Math.min(100, b > 0 ? (a / b) * 100 : 0).toFixed(1)}%"></i></span>`;
+    const tend = tile('Últimos 12 meses', val(u12), v12 === null ? 'Aún no hay 24 meses para comparar.' : `<span class="var ${v12 >= 0 ? 'up' : 'down'}">${v12 >= 0 ? '▲' : '▼'} ${Math.abs(v12)}&nbsp;%</span> frente a los 12 meses anteriores (${val(a12)}).`);
+    const proy = fin && mesesRest ? tile(`Estimado al término del contrato (${fecha(fin)})`, '≈ ' + val(pr), `Total acumulado si se mantiene el ritmo de los últimos 12 meses. Es una estimación; faltan ${mesesRest} meses.`) : '';
+    let t = [];
+    if (k === 'co2') {
+      const autos = total / AUTO_T_ANIO;
+      t = [tile('Equivale a sacar de circulación', `${num(Math.floor(autos))} autos`, `durante un año completo. Referencia: un auto emite ${String(AUTO_T_ANIO).replace('.', ',')} t de CO2 al año (EPA).`), proy, tend];
+    } else if (k === 'consumo') {
+      const contr = suma(c.contratos.map(p => p.mwhAnio || 0));
+      const anioC = ult.y, enAnio = suma(h.filter(r => r.y === anioC).map(r => r[campo])), mesesAnio = h.filter(r => r.y === anioC).length;
+      const esperado = contr * mesesAnio / 12;
+      t = [contr ? tile(`Energía de ${anioC} frente a lo contratado`, `${num(enAnio)} MWh`, `de ${num(Math.round(esperado))} MWh esperados a ${MES[ult.m - 1]} (${Math.round((enAnio / esperado) * 100)}&nbsp;%). Contrato: ${num(contr)} MWh al año.`, doble(enAnio, esperado)) : '', proy, tend];
+    } else {
+      const mwh = suma(h.map(r => r.mwh)), pagado = c.precio ? mwh * c.precio : 0, ref = pagado + total;
+      t = [c.precio ? tile('Lo que pagaste frente a la tarifa de referencia', clp(pagado), `con tu PPA, frente a ${clp(ref)} a tarifa de referencia: ${(Math.round((total / ref) * 1000) / 10).toLocaleString('es-CL')}&nbsp;% menos.`, doble(pagado, ref)) : '',
+        c.precio && c.tarifaRef ? tile('Ahorro por cada MWh', clp(c.tarifaRef - c.precio), `Tu precio ${clp(c.precio)} frente a ${clp(c.tarifaRef)} de referencia.`) : '', proy, tend];
+    }
+    t = t.filter(Boolean);
+    return t.length ? `<section style="padding-top:0"><div class="wrap"><div class="panel viva" style="--c:${x.color};--g:linear-gradient(90deg,${x.g[0]},${x.g[1]})">
+        <div class="cab"><h3>En perspectiva</h3><span class="small" style="color:var(--mut);font-size:14px">${ficticio('Cifras de ejemplo')}</span></div>
+        <div class="pvs">${t.join('')}</div></div></div></section>` : '';
+  }
   function vistaSub(c, k) {
     const x = SUB[k], h = c.historia, campo = CAMPO[k];
     const cabeza = texto => hero({ migas: [...migaCli(c), ['Energía y Finanzas', c.codigo + '-energia'], [x.titulo, '']], volver: ['Energía y Finanzas', c.codigo + '-energia'], titulo: x.titulo, texto, g: x.g })
@@ -253,14 +285,7 @@
             <div class="fila6"><b>${MES[r.m - 1]} ${r.y}</b><span class="mbar"><i style="width:${ancho(r[campo], max6)}%"></i></span><span class="v">${val(r[campo])}</span>${p ? varTag(pct(r[campo], p[campo])) : '<span></span>'}</div>`; }).join('')}</div>
         </div>
       </div></section>
-      <section style="padding-top:0"><div class="wrap"><div class="panel viva" style="--c:${x.color};--g:linear-gradient(90deg,${x.g[0]},${x.g[1]})">
-        <div class="cab"><h3>Total por año</h3><span class="small" style="color:var(--mut);font-size:14px">desde ${desde}</span></div>
-        <div class="scroll"><table class="stack">
-          <thead><tr><th>Año</th><th class="n">Meses como cliente</th>${k !== 'consumo' ? '<th class="n">Energía (MWh)</th>' : ''}<th class="n">${x.titulo}</th><th style="width:30%"></th></tr></thead>
-          <tbody>${anios.map(a => `<tr><td><b>${a.y}</b></td><td class="n">${a.meses}</td>${k !== 'consumo' ? `<td class="n">${num(a.mwh)}</td>` : ''}<td class="n"><b>${val(a.v)}</b></td><td><span class="mbar"><i style="width:${ancho(a.v, maxA)}%"></i></span></td></tr>`).join('')}
-            <tr class="total"><td><b>Total</b></td><td class="n"><b>${h.length}</b></td>${k !== 'consumo' ? `<td class="n"><b>${num(suma(h.map(r => r.mwh)))}</b></td>` : ''}<td class="n"><b>${val(total)}</b></td><td></td></tr></tbody>
-        </table></div>
-      </div></div></section>`;
+      ${perspectiva(c, k, x, h, val)}`;
     Graf.montar($('g-main'), { tipo: modo === '6m' ? 'anillos' : 'mapa', datos: datosG, g: x.g, fmt: corto, fmtTip: val, fmtCorto: val, total: val(s6), totalSub: 'en 6 meses' });
     document.querySelectorAll('[data-graf]').forEach(b => b.onclick = () => { st.graf = b.dataset.graf; vistaSub(c, k); });
     alAbrirDocs();
